@@ -76,7 +76,7 @@ tbody tr:hover th{background:#ded7c8;}
 <body>
 <header>
   <h1>藏經矩陣 · 線上查詢版</h1>
-  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入你自己的網盤前綴</b>，之後點「鏈接」即開你網盤中對應的冊；頁碼在網盤裡輸入即可。</div>
+  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入自己的網盤前綴</b>，之後點「鏈接」即開網盤中對應的冊；頁碼在網盤裡輸入即可。</div>
   <div class="bar">
     <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
     <span class="stat" id="stat">載入中…</span>
@@ -96,7 +96,7 @@ tbody tr:hover th{background:#ded7c8;}
   </div>
 </header>
 <div class="scroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
-<div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。本頁為靜態站，可部署於 GitHub Pages 並綁定自有域名。<b>首次使用：在上方填入你自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只存你自己的瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
+<div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。<b>首次使用：在上方填入你自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只存你自己的瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
 <div class="modal" id="modal"><div class="dlg">
   <h2><span class="close" id="close">×</span><span id="dlgtitle"></span></h2>
   <div class="body" id="dlgbody"></div>
@@ -135,7 +135,7 @@ let PDFROOT;
 try{PDFROOT=normRoot(localStorage.getItem(LS_CUR));}catch(e){PDFROOT=DEFAULT_ROOT;}
 const pdfInput=document.getElementById('pdfroot');
 function showPdfStat(msg){
-  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填你自己的 PDF 目錄）');
+  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填 PDF 目錄）');
 }
 function needSetup(){return !PDFROOT;}
 function renderHist(){
@@ -234,8 +234,8 @@ tbody.addEventListener('click',e=>{
       document.getElementById('dlgbody').innerHTML=
         '<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div>'+
         '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未設定 PDF 目錄，故不顯示鏈接。<br>'+
-        '請在頁首「PDF 目錄」填入你自己的網盤前綴（例如 <code>https://pan.baidu.com/disk/pdfview?path=/你的路徑/matrix-files/pdf/</code>），'+
-        '點「套用」後再點此格即可。設定只存你自己的瀏覽器。</div>';
+        '請在頁首「PDF 目錄」填入自己的網盤前綴（例如 <code>https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/</code>），'+
+        '點「套用」後再點此格即可。設定只保存在瀏覽器。</div>';
       return;
     }
     let h='<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div><ul>';
