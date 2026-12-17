@@ -50,7 +50,12 @@ tbody tr:hover th{background:#ded7c8;}
 .dlg h2{font-size:16px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;}
 .dlg .body{overflow:auto;padding:12px 18px;min-height:60px;-webkit-overflow-scrolling:touch;}
 .dlg .zangline{font-size:13px;color:var(--accent);margin:8px 0 6px;font-weight:600;}
+.dlg .pagtip{display:none;margin:10px 18px 0;padding:9px 12px;background:#fff6e0;border:1px solid #e8c98a;border-radius:6px;color:#7a4f10;font-size:13.5px;line-height:1.6;}
+.dlg .pagtip.on{display:block;}
+.dlg .pagtip b{font-size:18px;color:#b34700;}
 .dlg ul{list-style:none;margin:0;padding:0;columns:2;}
+.pg{display:inline-block;background:#fff2d8;color:#9a4b00;border-radius:4px;padding:1px 6px;font-weight:600;}
+.cpbtn{padding:2px 7px;font-size:11px;vertical-align:middle;}
 .dlg li{padding:5px 0;break-inside:avoid;}
 .dlg a{color:var(--link);text-decoration:none;border-bottom:1px dotted var(--link);padding:4px 6px;display:inline-block;}
 .close{float:right;cursor:pointer;color:var(--muted);font-size:24px;line-height:1;padding:0 4px;}
@@ -76,7 +81,7 @@ tbody tr:hover th{background:#ded7c8;}
 <body>
 <header>
   <h1>藏經矩陣 · 線上查詢版</h1>
-  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入自己的網盤前綴</b>，之後點「鏈接」即開網盤中對應的冊；頁碼在網盤裡輸入即可。</div>
+  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入自己的網盤前綴</b>，之後點「鏈接」即開網盤中對應的冊；每卷都標了頁碼，點過連結後切回本頁還會顯示頁碼提示，可一鍵複製貼到網盤頁碼框。</div>
   <div class="bar">
     <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
     <span class="stat" id="stat">載入中…</span>
@@ -99,6 +104,7 @@ tbody tr:hover th{background:#ded7c8;}
 <div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。<b>首次使用：在上方填入自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只保存在瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
 <div class="modal" id="modal"><div class="dlg">
   <h2><span class="close" id="close">×</span><span id="dlgtitle"></span></h2>
+  <div class="pagtip" id="pagtip"></div>
   <div class="body" id="dlgbody"></div>
 </div></div>
 
@@ -223,6 +229,8 @@ tbody.addEventListener('click',e=>{
   const zt=(Z.find(z=>z.c===code)||{}).t;
   const meta=(no?'經號 '+no:'')+(ord?'　·　排序 '+ord:'');
   document.getElementById('dlgtitle').textContent=a.dataset.title+'　·　'+zt+(meta?'　〔'+meta+'〕':'');
+  document.getElementById('pagtip').className='pagtip';
+  document.getElementById('pagtip').textContent='';
   document.getElementById('dlgbody').innerHTML='<div class="zangline">讀取中…</div>';
   document.getElementById('load').textContent='正在查詢 '+uid+'…';
   modal.classList.add('on');
@@ -243,10 +251,38 @@ tbody.addEventListener('click',e=>{
       const dir=v[3].replace(/^\/+|\/+$/g,'');
       const vol=v[1].replace(/^\/+/,'');
       const url=pdfHref(dir,vol,v[2]);
-      h+='<li>〔'+esc(v[0])+'〕（<a href="'+esc(url)+'" target="_blank">鏈接</a>）</li>';
+      h+='<li>〔'+esc(v[0])+'〕　<span class="pg">第 '+esc(v[2])+' 頁</span>　<a class="vlink" data-pg="'+esc(v[2])+'" href="'+esc(url)+'" target="_blank" rel="noopener">鏈接</a>'+
+         '　<button class="btn cpbtn" data-pg="'+esc(v[2])+'">複製頁碼</button></li>';
     }
     document.getElementById('dlgbody').innerHTML=h+'</ul>';
   });
+});
+// 點「鏈接」後在本頁留下醒目的頁碼提示(跳到新分頁後仍能切回來看),並嘗試複製頁碼。
+function showPageTip(pg){
+  const tip=document.getElementById('pagtip');
+  tip.innerHTML='網盤已開啟此冊　·　請在預覽器頁碼框輸入 <b>'+esc(pg)+'</b> 頁'+
+    '<button class="btn cpbtn" id="tipcopy" style="margin-left:8px">複製 '+esc(pg)+'</button>';
+  tip.className='pagtip on';
+  document.getElementById('tipcopy').onclick=()=>copyPage(pg);
+}
+function copyPage(pg){
+  const done=()=>{const b=document.querySelector('#pagtip .cpbtn');if(b)b.textContent='✓ 已複製 '+pg;};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(String(pg)).then(done,()=>fallbackCopy(pg,done));
+    }else fallbackCopy(pg,done);
+  }catch(e){fallbackCopy(pg,done);}
+}
+function fallbackCopy(pg,done){
+  const t=document.createElement('textarea');t.value=String(pg);
+  t.style.cssText='position:fixed;left:-9999px;';document.body.appendChild(t);
+  t.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(t);
+}
+document.getElementById('dlgbody').addEventListener('click',e=>{
+  const cp=e.target.closest('.cpbtn');
+  if(cp){copyPage(cp.dataset.pg);return;}
+  const lk=e.target.closest('a.vlink');
+  if(lk)showPageTip(lk.dataset.pg);
 });
 document.getElementById('close').onclick=()=>modal.classList.remove('on');
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
