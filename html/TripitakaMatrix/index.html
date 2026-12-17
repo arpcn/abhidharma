@@ -86,7 +86,7 @@ tbody tr:hover th{background:#ded7c8;}
   </div>
   <div class="bar pdfbar">
     <span class="tog" title="每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄</span>
-    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/你的路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
+    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
     <select id="pdfpick" class="btn" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
     <button class="btn" id="pdfapply">套用</button>
@@ -96,7 +96,7 @@ tbody tr:hover th{background:#ded7c8;}
   </div>
 </header>
 <div class="scroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
-<div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。<b>首次使用：在上方填入你自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只存你自己的瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
+<div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。<b>首次使用：在上方填入自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只保存在瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
 <div class="modal" id="modal"><div class="dlg">
   <h2><span class="close" id="close">×</span><span id="dlgtitle"></span></h2>
   <div class="body" id="dlgbody"></div>
