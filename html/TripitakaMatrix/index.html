@@ -17,12 +17,16 @@ h1{font-size:18px;margin:0 0 3px;color:var(--accent);font-weight:600;}
 #q:focus{border-color:var(--accent);}
 .stat{color:var(--muted);font-size:12px;}
 #load{color:var(--series);font-size:12px;}
-#pdfroot{width:340px;max-width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;font-size:12px;outline:none;}
-#pdfroot:focus{border-color:var(--accent);}
+.pdfinput{display:flex;align-items:stretch;width:340px;max-width:100%;border:1px solid var(--line);border-radius:5px;background:var(--card);overflow:hidden;}
+.pdfinput:focus-within{border-color:var(--accent);}
+.pdfinput input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:7px 9px;font-size:12px;outline:none;}
+.pdfinput select{flex:none;max-width:150px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--head);color:var(--muted);font-size:12px;padding:7px 6px;cursor:pointer;outline:none;}
 .btn{padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;}
 .btn:hover{background:var(--head);}
-#pdfpick{max-width:260px;font-size:12px;padding:6px 4px;}
 .pdfbar{margin-top:7px;}
+.pdftoggle{cursor:pointer;user-select:none;}
+.pdftoggle .caret{display:none;font-size:10px;}
+.pdfcontrols{display:contents;}
 .scroll{flex:1;min-height:0;overflow:auto;background:var(--card);-webkit-overflow-scrolling:touch;}
 table{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%;}
 th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;}
@@ -66,9 +70,14 @@ tbody tr:hover th{background:#ded7c8;}
   h1{font-size:16px;}
   .hint{font-size:11.5px;}
   #q{width:100%;}
-  #pdfroot{width:100%;}
-  #pdfpick{max-width:100%;width:100%;}
+  .pdfinput{width:100%;}
+  .pdfinput select{max-width:135px;}
   .btn{padding:8px 12px;}
+  .pdfbar{gap:6px;}
+  .pdftoggle{padding:6px 0;}
+  .pdftoggle .caret{display:inline;}
+  .pdfcontrols{display:none;flex-wrap:wrap;gap:6px;width:100%;}
+  .pdfbar.open .pdfcontrols{display:flex;}
   .dlg ul{columns:1;}
   .dlg li{padding:7px 0;}
   .dlg h2{font-size:15px;padding:12px 14px;}
@@ -89,15 +98,19 @@ tbody tr:hover th{background:#ded7c8;}
     <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>有經號但無卷目（點不開）</span>
     <label class="tog"><input type="checkbox" id="showYear"> 表頭顯示年代</label>
   </div>
-  <div class="bar pdfbar">
-    <span class="tog" title="每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄</span>
+  <div class="bar pdfbar" id="pdfbar">
+    <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret">▸</span><span id="pdfbrief"></span></span>
+    <span class="pdfcontrols" id="pdfcontrols">
+    <span class="pdfinput">
     <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
-    <select id="pdfpick" class="btn" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
+    <select id="pdfpick" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
+    </span>
     <button class="btn" id="pdfapply">套用</button>
     <button class="btn" id="pdfreset">還原</button>
     <button class="btn" id="pdfclear" title="只清歷史記錄,不影響當前設定">清記錄</button>
     <span id="pdfstat" class="tog"></span>
+    </span>
   </div>
 </header>
 <div class="scroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -140,15 +153,29 @@ if(!hist.length){try{const old=localStorage.getItem(LS_CUR);if(old)hist=[normRoo
 let PDFROOT;
 try{PDFROOT=normRoot(localStorage.getItem(LS_CUR));}catch(e){PDFROOT=DEFAULT_ROOT;}
 const pdfInput=document.getElementById('pdfroot');
+function shortRoot(r){
+  // 從前綴裡抽出好認的一段(如 pan.baidu.com/.../藏经矩阵 或本機路徑末段),供收起時顯示。
+  if(!r)return '';
+  let s=String(r).replace(/\/+$/,'');
+  try{s=decodeURIComponent(s);}catch(e){}
+  s=s.replace(/^file:\/\//i,'').replace(/^https?:\/\//i,'');
+  // 取最後一個有意义的路徑段(跳過 matrix-files/pdf 這種人人相同的尾巴)。
+  const skip=/^(matrix-files|pdf|disk|pdfview|path|[^/]*\.pdf)$/i;
+  const parts=s.split(/[/?&]/).filter(Boolean).filter(x=>!skip.test(x));
+  const brief=parts.slice(-1)[0]||s;
+  return brief.length>22?'…'+brief.slice(-20):brief;
+}
 function showPdfStat(msg){
   document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填 PDF 目錄）');
+  const brief=document.getElementById('pdfbrief');
+  brief.textContent=PDFROOT?'（'+shortRoot(PDFROOT)+'）':'';
 }
 function needSetup(){return !PDFROOT;}
 function renderHist(){
   const dl=document.getElementById('pdfhist');
   dl.innerHTML=hist.map(h=>'<option value="'+esc(h)+'">').join('');
   const sel=document.getElementById('pdfpick');
-  sel.innerHTML='<option value="">歷史記錄…（'+hist.length+'）</option>'+hist.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+  sel.innerHTML='<option value="">歷史 '+(hist.length||'—')+'</option>'+hist.map(h=>'<option value="'+esc(h)+'" title="'+esc(h)+'">'+esc(shortRoot(h))+'</option>').join('');
   sel.value=PDFROOT;if(!sel.value)sel.selectedIndex=0;
 }
 function setRoot(v,remember){
@@ -170,6 +197,18 @@ document.getElementById('pdfclear').onclick=()=>{
   renderHist();showPdfStat('歷史已清空');
 };
 pdfInput.value=PDFROOT;renderHist();showPdfStat();
+// 手機上把 PDF 目錄收成一行,點標題才展開。
+(function(){
+  const bar=document.getElementById('pdfbar');
+  document.getElementById('pdftoggle').onclick=()=>{
+    const open=bar.classList.toggle('open');
+    document.getElementById('pdfcaret').textContent=open?'▾':'▸';
+  };
+  // 套用後自動收起,省空間;首次展開時聚焦輸入框。
+  document.getElementById('pdfapply').addEventListener('click',()=>{
+    if(window.innerWidth<=640){bar.classList.remove('open');document.getElementById('pdfcaret').textContent='▸';}
+  });
+})();
 const tbody=document.getElementById('tbody');
 function yrText(z){
   const a=z.y||['',''];
