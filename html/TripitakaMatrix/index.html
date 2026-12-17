@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>藏經矩陣 · 線上查詢版</title>
+<style>
+:root{--bg:#faf9f6;--fg:#22201c;--card:#fff;--line:#e0dcd2;--accent:#8a5a2b;--link:#1a5fb4;--muted:#7a746a;--head:#efeae0;--series:#1a5fb4;--empty:#b8b3a8;}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.55;display:flex;flex-direction:column;}
+header{flex:none;padding:14px 16px 11px;border-bottom:1px solid var(--line);background:var(--card);}
+h1{font-size:18px;margin:0 0 3px;color:var(--accent);font-weight:600;}
+.hint{color:var(--muted);font-size:12.5px;}
+.bar{margin-top:9px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+#q{width:320px;max-width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:5px;font-size:14px;outline:none;}
+#q:focus{border-color:var(--accent);}
+.stat{color:var(--muted);font-size:12px;}
+#load{color:var(--series);font-size:12px;}
+#pdfroot{width:340px;max-width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;font-size:12px;outline:none;}
+#pdfroot:focus{border-color:var(--accent);}
+.btn{padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;}
+.btn:hover{background:var(--head);}
+#pdfpick{max-width:260px;font-size:12px;padding:6px 4px;}
+.pdfbar{margin-top:7px;}
+.scroll{flex:1;min-height:0;overflow:auto;background:var(--card);-webkit-overflow-scrolling:touch;}
+table{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%;}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;}
+thead th{position:sticky;top:0;z-index:3;background:var(--head);font-weight:600;height:64px;min-width:46px;}
+thead th.zname{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:1px;padding:6px 2px;min-width:34px;}
+tbody th{position:sticky;left:0;z-index:2;background:#e8e2d5;text-align:left;padding:6px 10px;min-width:190px;max-width:250px;white-space:normal;font-weight:500;}
+thead th.corner{left:0;z-index:4;min-width:190px;writing-mode:horizontal-tb;text-align:left;padding-left:10px;}
+td.code{height:28px;}
+td.code a{display:block;padding:5px 2px;color:var(--link);text-decoration:none;cursor:pointer;}
+td.code a:hover{background:#eaf1fb;}
+td.code a.empty{color:var(--empty);cursor:default;}
+td.code a.empty:hover{background:transparent;}
+td.none{color:#c9c4b8;}
+.legend{font-size:12px;color:var(--muted);}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 3px 0 10px;}
+.legend i.ok{background:var(--link);} .legend i.no{background:var(--empty);}
+.tog{font-size:12px;color:var(--muted);cursor:pointer;user-select:none;}
+.tog input{vertical-align:middle;margin:0 3px 0 0;}
+thead th.zname .yr{display:none;font-size:10.5px;color:var(--muted);writing-mode:horizontal-tb;margin-top:3px;}
+body.show-yr thead th.zname .yr{display:block;}
+tbody tr:hover th{background:#ded7c8;}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;}
+.modal.on{display:flex;align-items:center;justify-content:center;}
+.dlg{background:var(--card);border-radius:10px;max-width:700px;width:94%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.18);}
+.dlg h2{font-size:16px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;}
+.dlg .body{overflow:auto;padding:12px 18px;min-height:60px;-webkit-overflow-scrolling:touch;}
+.dlg .zangline{font-size:13px;color:var(--accent);margin:8px 0 6px;font-weight:600;}
+.dlg ul{list-style:none;margin:0;padding:0;columns:2;}
+.dlg li{padding:5px 0;break-inside:avoid;}
+.dlg a{color:var(--link);text-decoration:none;border-bottom:1px dotted var(--link);padding:4px 6px;display:inline-block;}
+.close{float:right;cursor:pointer;color:var(--muted);font-size:24px;line-height:1;padding:0 4px;}
+.note{flex:none;padding:8px 16px;color:var(--muted);font-size:11.5px;background:var(--card);border-top:1px solid var(--line);}
+@media(max-width:640px){
+  body{font-size:13px;}
+  header{padding:11px 12px 9px;}
+  h1{font-size:16px;}
+  .hint{font-size:11.5px;}
+  #q{width:100%;}
+  #pdfroot{width:100%;}
+  #pdfpick{max-width:100%;width:100%;}
+  .btn{padding:8px 12px;}
+  .dlg ul{columns:1;}
+  .dlg li{padding:7px 0;}
+  .dlg h2{font-size:15px;padding:12px 14px;}
+  .note{font-size:11px;padding:7px 12px;}
+  thead th{height:58px;}
+  tbody th{min-width:160px;font-size:12px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>藏經矩陣 · 線上查詢版</h1>
+  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入你自己的網盤前綴</b>，之後點「鏈接」即開你網盤中對應的冊；頁碼在網盤裡輸入即可。</div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
+    <span class="stat" id="stat">載入中…</span>
+    <span id="load"></span>
+    <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>有經號但無卷目（點不開）</span>
+    <label class="tog"><input type="checkbox" id="showYear"> 表頭顯示年代</label>
+  </div>
+  <div class="bar pdfbar">
+    <span class="tog" title="每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄</span>
+    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/你的路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
+    <datalist id="pdfhist"></datalist>
+    <select id="pdfpick" class="btn" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
+    <button class="btn" id="pdfapply">套用</button>
+    <button class="btn" id="pdfreset">還原</button>
+    <button class="btn" id="pdfclear" title="只清歷史記錄,不影響當前設定">清記錄</button>
+    <span id="pdfstat" class="tog"></span>
+  </div>
+</header>
+<div class="scroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="note">資料取自 TripitakaMatrix 的 book-info / matrix / zang，轉為精簡格式，原文照錄。本頁為靜態站，可部署於 GitHub Pages 並綁定自有域名。<b>首次使用：在上方填入你自己的 PDF 網盤前綴並點「套用」</b>（串到 matrix-files/pdf/ 為止，程式會自動接上藏經子目錄與卷名），設定只存你自己的瀏覽器，不會上傳。連結末端的 #page=N 在手機網盤裡會被忽略，頁碼請在預覽器頁碼框輸入；電腦上若裝配套腳本可自動跳頁。</div>
+<div class="modal" id="modal"><div class="dlg">
+  <h2><span class="close" id="close">×</span><span id="dlgtitle"></span></h2>
+  <div class="body" id="dlgbody"></div>
+</div></div>
+
+<script src="data/index.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Z=window.IDX.z, ALL=window.IDX.r;
+// 不固定任何人的路徑：誰用誰填,存在各自瀏覽器裡。示例見 placeholder。
+const DEFAULT_ROOT='';
+// 網址前綴裡若有未編碼的中文字,補成 %XX(已編碼的 %XX 原樣保留)。
+function encodeNetPath(s){
+  return s.replace(/[^\x00-\x7F]/g,c=>encodeURIComponent(c));
+}
+function normRoot(s){
+  s=(s||'').trim().replace(/\\/g,'/');
+  if(!s)return DEFAULT_ROOT;
+  if(/^[A-Za-z]:\//.test(s))s='file:///'+s;
+  if(/^https?:\/\//i.test(s))s=encodeNetPath(s);
+  if(!/\/+$/.test(s))s+='/';
+  return s;
+}
+// 網盤路徑按百度規則編碼:encodeURI 編中文/空格,但保留方括號 [ ]。
+function pdfHref(dir,vol,page){
+  const tail=dir+'/'+vol+'.pdf';
+  const isNet=/^https?:\/\//i.test(PDFROOT);
+  const enc=isNet?encodeURI(tail).replace(/%5B/g,'[').replace(/%5D/g,']'):tail;
+  return PDFROOT+enc+'#page='+page;
+}
+const LS_CUR='tripitaka_site_pdfroot', LS_HIST='tripitaka_site_pdfhist';
+let hist=[];
+try{const a=JSON.parse(localStorage.getItem(LS_HIST)||'[]');if(Array.isArray(a))hist=a.map(normRoot).filter(Boolean);}catch(e){}
+if(!hist.length){try{const old=localStorage.getItem(LS_CUR);if(old)hist=[normRoot(old)];}catch(e){}}
+let PDFROOT;
+try{PDFROOT=normRoot(localStorage.getItem(LS_CUR));}catch(e){PDFROOT=DEFAULT_ROOT;}
+const pdfInput=document.getElementById('pdfroot');
+function showPdfStat(msg){
+  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填你自己的 PDF 目錄）');
+}
+function needSetup(){return !PDFROOT;}
+function renderHist(){
+  const dl=document.getElementById('pdfhist');
+  dl.innerHTML=hist.map(h=>'<option value="'+esc(h)+'">').join('');
+  const sel=document.getElementById('pdfpick');
+  sel.innerHTML='<option value="">歷史記錄…（'+hist.length+'）</option>'+hist.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+  sel.value=PDFROOT;if(!sel.value)sel.selectedIndex=0;
+}
+function setRoot(v,remember){
+  PDFROOT=normRoot(v);pdfInput.value=PDFROOT;
+  if(remember){
+    hist=[PDFROOT,...hist.filter(h=>h!==PDFROOT)].slice(0,12);
+    try{localStorage.setItem(LS_HIST,JSON.stringify(hist));}catch(e){}
+  }
+  try{localStorage.setItem(LS_CUR,PDFROOT);}catch(e){}
+  renderHist();showPdfStat(remember?'已套用並記錄':'已套用');
+}
+document.getElementById('pdfapply').onclick=()=>setRoot(pdfInput.value,true);
+pdfInput.addEventListener('keydown',e=>{if(e.key==='Enter')setRoot(pdfInput.value,true);});
+document.getElementById('pdfpick').addEventListener('change',e=>{if(e.target.value)setRoot(e.target.value,true);});
+document.getElementById('pdfreset').onclick=()=>setRoot('',false);
+document.getElementById('pdfclear').onclick=()=>{
+  hist=[];
+  try{localStorage.removeItem(LS_HIST);}catch(e){}
+  renderHist();showPdfStat('歷史已清空');
+};
+pdfInput.value=PDFROOT;renderHist();showPdfStat();
+const tbody=document.getElementById('tbody');
+function yrText(z){
+  const a=z.y||['',''];
+  const ok=x=>x&&x!=='未詳';
+  if(ok(a[0])&&ok(a[1]))return a[0]+'—'+a[1];
+  if(ok(a[0]))return a[0]+' 起';
+  if(ok(a[1]))return '至 '+a[1];
+  return '年代未詳';
+}
+document.getElementById('thead').innerHTML='<th class="corner">經名</th>'+Z.map(z=>{
+  const tip=z.t+'（'+yrText(z)+'）';
+  const yr=yrText(z);
+  return '<th class="zname" title="'+esc(tip)+'"><span>'+esc(z.s)+'</span><span class="yr">'+esc(yr)+'</span></th>';
+}).join('');
+document.getElementById('showYear').addEventListener('change',e=>{
+  document.body.classList.toggle('show-yr',e.target.checked);
+});
+let cache={};
+function render(filter){
+  let h='',n=0;
+  filter=(filter||'').trim().toLowerCase();
+  for(const r of ALL){
+    if(filter&&r[0].toLowerCase().indexOf(filter)<0)continue;
+    n++;
+    h+='<tr><th>'+esc(r[0])+'</th>';
+    const cells=r[2], cnt=r[3]||{}, ord=r[4]||{};
+    for(const z of Z){
+      if(cells[z.c]){
+        const nn=cnt[z.c]||0, oi=ord[z.c]||['',''], o=oi[0], jt=oi[1]||r[0];
+        const tip='排序 '+(o||'—')+'　·　'+esc(jt);
+        if(nn>0){
+          h+='<td class="code"><a data-uid="'+esc(r[1])+'" data-code="'+esc(z.c)+'" data-title="'+esc(jt)+'" data-no="'+esc(cells[z.c])+'" data-ord="'+esc(o||'')+'" title="'+tip+'　·　'+nn+' 卷">'+esc(cells[z.c])+'</a></td>';
+        }else{
+          h+='<td class="code"><a class="empty" title="'+tip+'　·　有經號但暫無卷目">'+esc(cells[z.c])+'</a></td>';
+        }
+      }else h+='<td></td>';
+    }
+    h+='</tr>';
+  }
+  tbody.innerHTML=h;
+  document.getElementById('stat').textContent='顯示 '+n+' / '+ALL.length+' 部 · '+Z.length+' 藏';
+}
+render('');
+document.getElementById('q').addEventListener('input',e=>render(e.target.value));
+function loadInfo(uid,cb){
+  if(cache[uid])return cb(cache[uid]);
+  const s=document.createElement('script');
+  s.src='data/info/'+encodeURIComponent(uid)+'.js';
+  s.onload=()=>{cache[uid]=window.INFO;window.INFO=null;cb(cache[uid]);};
+  s.onerror=()=>cb(null);
+  document.head.appendChild(s);
+}
+const modal=document.getElementById('modal');
+tbody.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-uid]');if(!a)return;
+  const uid=a.dataset.uid,code=a.dataset.code,no=a.dataset.no,ord=a.dataset.ord;
+  const zt=(Z.find(z=>z.c===code)||{}).t;
+  const meta=(no?'經號 '+no:'')+(ord?'　·　排序 '+ord:'');
+  document.getElementById('dlgtitle').textContent=a.dataset.title+'　·　'+zt+(meta?'　〔'+meta+'〕':'');
+  document.getElementById('dlgbody').innerHTML='<div class="zangline">讀取中…</div>';
+  document.getElementById('load').textContent='正在查詢 '+uid+'…';
+  modal.classList.add('on');
+  loadInfo(uid,inf=>{
+    document.getElementById('load').textContent='';
+    if(!inf){document.getElementById('dlgbody').innerHTML='<div class="zangline">讀取失敗：找不到 '+esc(uid)+'.js</div>';return;}
+    const arr=(inf.z&&inf.z[code])||[];
+    if(needSetup()){
+      document.getElementById('dlgbody').innerHTML=
+        '<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div>'+
+        '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未設定 PDF 目錄，故不顯示鏈接。<br>'+
+        '請在頁首「PDF 目錄」填入你自己的網盤前綴（例如 <code>https://pan.baidu.com/disk/pdfview?path=/你的路徑/matrix-files/pdf/</code>），'+
+        '點「套用」後再點此格即可。設定只存你自己的瀏覽器。</div>';
+      return;
+    }
+    let h='<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div><ul>';
+    for(const v of arr){
+      const dir=v[3].replace(/^\/+|\/+$/g,'');
+      const vol=v[1].replace(/^\/+/,'');
+      const url=pdfHref(dir,vol,v[2]);
+      h+='<li>〔'+esc(v[0])+'〕（<a href="'+esc(url)+'" target="_blank">鏈接</a>）</li>';
+    }
+    document.getElementById('dlgbody').innerHTML=h+'</ul>';
+  });
+});
+document.getElementById('close').onclick=()=>modal.classList.remove('on');
+modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
+</script>
+</body>
+</html>
