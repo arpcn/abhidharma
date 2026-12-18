@@ -102,7 +102,7 @@ tbody tr:hover th{background:#ded7c8;}
     <span id="load"></span>
     <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>有經號但無卷目（點不開）</span>
     <label class="tog"><input type="checkbox" id="showYear"> 表頭顯示年代</label>
-    <label class="tog"><input type="checkbox" id="fullMode"> 完整表格（便於全選複製，載入較慢）</label>
+    <label class="tog"><input type="checkbox" id="fullMode"> 完整表格（載入較慢）</label>
   </div>
   <div class="bar pdfbar" id="pdfbar">
     <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret">▸</span><span id="pdfbrief"></span></span>
@@ -268,7 +268,7 @@ function rowHtml(r){
   return h+'</tr>';
 }
 function setStat(n){
-  document.getElementById('stat').textContent='顯示 '+n+' / '+ALL.length+' 部 · '+Z.length+' 藏'+(fullMode?' · 完整表格':'');
+  document.getElementById('stat').textContent='顯示 '+n+' / '+ALL.length+' 部 · '+Z.length+' 藏';
 }
 // 一次渲染全部(完整模式)
 function renderAll(){
