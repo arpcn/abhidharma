@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>藏經矩陣 · 線上查詢版</title> 
+<title>藏經矩陣 · 線上查詢版</title>
 <style>
 :root{--bg:#faf9f6;--fg:#22201c;--card:#fff;--line:#e0dcd2;--accent:#8a5a2b;--link:#1a5fb4;--muted:#7a746a;--head:#efeae0;--series:#1a5fb4;--empty:#b8b3a8;}
 *{box-sizing:border-box;}
@@ -32,20 +32,25 @@ table{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%;}
 th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;}
 thead th{position:sticky;top:0;z-index:3;background:var(--head);font-weight:600;height:64px;min-width:46px;}
 thead th.zname{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:1px;padding:6px 2px;min-width:34px;}
-tbody th{position:sticky;left:0;z-index:2;background:#e8e2d5;text-align:left;padding:6px 10px;min-width:190px;max-width:250px;white-space:normal;font-weight:500;}
-thead th.corner{left:0;z-index:4;min-width:190px;writing-mode:horizontal-tb;text-align:left;padding-left:10px;}
-td.code{height:28px;}
-td.code a{display:block;padding:5px 2px;color:var(--link);text-decoration:none;cursor:pointer;}
+body.show-yr thead th{height:82px;}
+body.show-yr thead th.zname{min-width:52px;letter-spacing:0;}
+tbody th{position:sticky;left:0;z-index:2;background:#e8e2d5;text-align:left;padding:0;width:230px;min-width:230px;max-width:230px;font-weight:500;height:30px;}
+tbody th .tname{display:block;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;line-height:30px;}
+thead th.corner{left:0;z-index:4;width:230px;min-width:230px;max-width:230px;writing-mode:horizontal-tb;text-align:left;padding-left:10px;}
+tbody tr{height:30px;}
+td.code{height:30px;padding:0;}
+td.code a{display:block;padding:0 2px;line-height:30px;color:var(--link);text-decoration:none;cursor:pointer;}
 td.code a:hover{background:#eaf1fb;}
 td.code a.empty{color:var(--empty);cursor:default;}
 td.code a.empty:hover{background:transparent;}
+tr.spacer td{padding:0!important;border:0!important;background:var(--card)!important;}
 td.none{color:#c9c4b8;}
 .legend{font-size:12px;color:var(--muted);}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 3px 0 10px;}
 .legend i.ok{background:var(--link);} .legend i.no{background:var(--empty);}
 .tog{font-size:12px;color:var(--muted);cursor:pointer;user-select:none;}
 .tog input{vertical-align:middle;margin:0 3px 0 0;}
-thead th.zname .yr{display:none;font-size:10.5px;color:var(--muted);writing-mode:horizontal-tb;margin-top:3px;}
+thead th.zname .yr{display:none;font-size:9.5px;color:var(--muted);text-orientation:mixed;line-height:1.05;margin-top:5px;}
 body.show-yr thead th.zname .yr{display:block;}
 tbody tr:hover th{background:#ded7c8;}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;}
@@ -83,7 +88,7 @@ tbody tr:hover th{background:#ded7c8;}
   .dlg h2{font-size:15px;padding:12px 14px;}
   .note{font-size:11px;padding:7px 12px;}
   thead th{height:58px;}
-  tbody th{min-width:160px;font-size:12px;}
+  tbody th,tbody th .tname,thead th.corner{width:158px;min-width:158px;max-width:158px;font-size:12px;}
 }
 </style>
 </head>
@@ -97,6 +102,7 @@ tbody tr:hover th{background:#ded7c8;}
     <span id="load"></span>
     <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>有經號但無卷目（點不開）</span>
     <label class="tog"><input type="checkbox" id="showYear"> 表頭顯示年代</label>
+    <label class="tog"><input type="checkbox" id="fullMode"> 完整表格（便於全選複製，載入較慢）</label>
   </div>
   <div class="bar pdfbar" id="pdfbar">
     <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret">▸</span><span id="pdfbrief"></span></span>
@@ -237,32 +243,81 @@ document.getElementById('showYear').addEventListener('change',e=>{
   document.body.classList.toggle('show-yr',e.target.checked);
 });
 let cache={};
-function render(filter){
-  let h='',n=0;
-  filter=(filter||'').trim().toLowerCase();
-  for(const r of ALL){
-    if(filter&&r[0].toLowerCase().indexOf(filter)<0)continue;
-    n++;
-    h+='<tr><th>'+esc(r[0])+'</th>';
-    const cells=r[2], cnt=r[3]||{}, ord=r[4]||{};
-    for(const z of Z){
-      if(cells[z.c]){
-        const nn=cnt[z.c]||0, oi=ord[z.c]||['',''], o=oi[0], jt=oi[1]||r[0];
-        const tip='排序 '+(o||'—')+'　·　'+esc(jt);
-        if(nn>0){
-          h+='<td class="code"><a data-uid="'+esc(r[1])+'" data-code="'+esc(z.c)+'" data-title="'+esc(jt)+'" data-no="'+esc(cells[z.c])+'" data-ord="'+esc(o||'')+'" title="'+tip+'　·　'+nn+' 卷">'+esc(cells[z.c])+'</a></td>';
-        }else{
-          h+='<td class="code"><a class="empty" title="'+tip+'　·　有經號但暫無卷目">'+esc(cells[z.c])+'</a></td>';
-        }
-      }else h+='<td></td>';
-    }
-    h+='</tr>';
+const ROW_H=30;             // 行高,須與 CSS 中 tbody tr / td.code / .tname 的 30px 一致
+const BUFFER=6;             // 上下各多渲染幾行,滾動時不出現空白
+const COLS=Z.length+1;      // 每行<td>數(首列經名 + 各藏)
+let view=ALL;               // 當前篩選後的行
+let fullMode=false;         // 完整表格模式(一次渲染全部,便於複製)
+const scrollEl=document.querySelector('.scroll');
+
+// 單行 HTML。完整模式與虛擬模式共用,保證兩者顯示完全一致。
+function rowHtml(r){
+  let h='<tr><th title="'+esc(r[0])+'"><span class="tname">'+esc(r[0])+'</span></th>';
+  const cells=r[2], cnt=r[3]||{}, ord=r[4]||{};
+  for(const z of Z){
+    if(cells[z.c]){
+      const nn=cnt[z.c]||0, oi=ord[z.c]||['',''], o=oi[0], jt=oi[1]||r[0];
+      const tip='排序 '+(o||'—')+'　·　'+esc(jt);
+      if(nn>0){
+        h+='<td class="code"><a data-uid="'+esc(r[1])+'" data-code="'+esc(z.c)+'" data-title="'+esc(jt)+'" data-no="'+esc(cells[z.c])+'" data-ord="'+esc(o||'')+'" title="'+tip+'　·　'+nn+' 卷">'+esc(cells[z.c])+'</a></td>';
+      }else{
+        h+='<td class="code"><a class="empty" title="'+tip+'　·　有經號但暫無卷目">'+esc(cells[z.c])+'</a></td>';
+      }
+    }else h+='<td></td>';
   }
+  return h+'</tr>';
+}
+function setStat(n){
+  document.getElementById('stat').textContent='顯示 '+n+' / '+ALL.length+' 部 · '+Z.length+' 藏'+(fullMode?' · 完整表格':'');
+}
+// 一次渲染全部(完整模式)
+function renderAll(){
+  let h='';
+  for(const r of view)h+=rowHtml(r);
   tbody.innerHTML=h;
-  document.getElementById('stat').textContent='顯示 '+n+' / '+ALL.length+' 部 · '+Z.length+' 藏';
+  setStat(view.length);
+}
+// 虛擬滾動:只渲染可見行,上下用 spacer 行撐出高度
+function paintVirtual(){
+  const total=view.length;
+  if(!total){tbody.innerHTML='';setStat(0);return;}
+  const vh=scrollEl.clientHeight||400;
+  const start=Math.max(0,Math.floor(scrollEl.scrollTop/ROW_H)-BUFFER);
+  const end=Math.min(total,Math.ceil((scrollEl.scrollTop+vh)/ROW_H)+BUFFER);
+  let h='';
+  if(start>0)h+='<tr class="spacer" style="height:'+(start*ROW_H)+'px"><td colspan="'+COLS+'"></td></tr>';
+  for(let i=start;i<end;i++)h+=rowHtml(view[i]);
+  const rest=total-end;
+  if(rest>0)h+='<tr class="spacer" style="height:'+(rest*ROW_H)+'px"><td colspan="'+COLS+'"></td></tr>';
+  tbody.innerHTML=h;
+  setStat(total);
+}
+function paint(){if(fullMode)renderAll();else paintVirtual();}
+function render(filter){
+  filter=(filter||'').trim().toLowerCase();
+  view=filter?ALL.filter(r=>r[0].toLowerCase().indexOf(filter)>=0):ALL;
+  scrollEl.scrollTop=0;
+  paint();
 }
 render('');
 document.getElementById('q').addEventListener('input',e=>render(e.target.value));
+
+// 滾動時重繪可見行(requestAnimationFrame 節流)
+let ticking=false;
+scrollEl.addEventListener('scroll',()=>{
+  if(fullMode||ticking)return;
+  ticking=true;
+  requestAnimationFrame(()=>{ticking=false;paintVirtual();});
+},{passive:true});
+// 窗口尺寸變化時重算可見行數
+window.addEventListener('resize',()=>{if(!fullMode)paintVirtual();});
+// 完整表格開關
+document.getElementById('fullMode').addEventListener('change',e=>{
+  fullMode=e.target.checked;
+  const st=scrollEl.scrollTop;
+  paint();
+  scrollEl.scrollTop=st;
+});
 function loadInfo(uid,cb){
   if(cache[uid])return cb(cache[uid]);
   const s=document.createElement('script');
