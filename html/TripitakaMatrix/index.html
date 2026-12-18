@@ -154,16 +154,26 @@ let PDFROOT;
 try{PDFROOT=normRoot(localStorage.getItem(LS_CUR));}catch(e){PDFROOT=DEFAULT_ROOT;}
 const pdfInput=document.getElementById('pdfroot');
 function shortRoot(r){
-  // 從前綴裡抽出好認的一段(如 pan.baidu.com/.../藏经矩阵 或本機路徑末段),供收起時顯示。
+  // 抽「來源/末段」:本機保留盤符(E:),網盤顯示域名關鍵字(baidu),後接有意義的路徑末段。
   if(!r)return '';
   let s=String(r).replace(/\/+$/,'');
   try{s=decodeURIComponent(s);}catch(e){}
+  let origin='';
+  const dm=s.match(/^file:\/\/\/?([A-Za-z]):/i)||s.match(/^([A-Za-z]):\//);
+  if(dm)origin=dm[1].toUpperCase()+':';
+  else{
+    const hm=s.match(/^https?:\/\/([^\/]+)/i);
+    if(hm){
+      const ps=hm[1].toLowerCase().split('.');
+      origin=ps.find(p=>p&&!/^(pan|www|disk|com|cn|net|org)$/i.test(p))||ps[0];
+    }
+  }
   s=s.replace(/^file:\/\//i,'').replace(/^https?:\/\//i,'');
-  // 取最後一個有意义的路徑段(跳過 matrix-files/pdf 這種人人相同的尾巴)。
-  const skip=/^(matrix-files|pdf|disk|pdfview|path|[^/]*\.pdf)$/i;
-  const parts=s.split(/[/?&]/).filter(Boolean).filter(x=>!skip.test(x));
+  const skip=/^(matrix-files|pdf|disk|pdfview|path=?|[^/]*\.pdf)$/i;
+  const parts=s.split(/[/?&]/).filter(Boolean).filter(x=>!skip.test(x)&&!/^[A-Za-z]:$/.test(x));
   const brief=parts.slice(-1)[0]||s;
-  return brief.length>22?'…'+brief.slice(-20):brief;
+  const out=(origin?origin+'/':'')+brief;
+  return out.length>26?'…'+out.slice(-24):out;
 }
 function showPdfStat(msg){
   document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填 PDF 目錄）');
@@ -175,7 +185,7 @@ function renderHist(){
   const dl=document.getElementById('pdfhist');
   dl.innerHTML=hist.map(h=>'<option value="'+esc(h)+'">').join('');
   const sel=document.getElementById('pdfpick');
-  sel.innerHTML='<option value="">歷史 '+(hist.length||'—')+'</option>'+hist.map(h=>'<option value="'+esc(h)+'" title="'+esc(h)+'">'+esc(shortRoot(h))+'</option>').join('');
+  sel.innerHTML='<option value="" disabled style="color:#b34700;background:#fff6e0;font-weight:600">'+hist.length+' 條歷史</option>'+hist.map(h=>'<option value="'+esc(h)+'" title="'+esc(h)+'">'+esc(shortRoot(h))+'</option>').join('');
   sel.value=PDFROOT;if(!sel.value)sel.selectedIndex=0;
 }
 function setRoot(v,remember){
