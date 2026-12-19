@@ -106,7 +106,7 @@ tbody tr:hover th{background:#ded7c8;}
     <a class="helplink" href="help.html" target="_blank">幫助</a>
   </div>
   <div class="bar pdfbar" id="pdfbar">
-    <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret"> ► </span><span id="pdfbrief"></span></span>
+    <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret"> ▶ </span><span id="pdfbrief"></span></span>
     <span class="pdfcontrols" id="pdfcontrols">
     <span class="pdfinput">
     <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
@@ -218,11 +218,11 @@ pdfInput.value=PDFROOT;renderHist();showPdfStat();
   const bar=document.getElementById('pdfbar');
   document.getElementById('pdftoggle').onclick=()=>{
     const open=bar.classList.toggle('open');
-    document.getElementById('pdfcaret').textContent=open?' ▼ ':' ► ';
+    document.getElementById('pdfcaret').textContent=open?' ▼ ':' ▶ ';
   };
   // 套用後自動收起,省空間;首次展開時聚焦輸入框。
   document.getElementById('pdfapply').addEventListener('click',()=>{
-    if(window.innerWidth<=640){bar.classList.remove('open');document.getElementById('pdfcaret').textContent=' ► ';}
+    if(window.innerWidth<=640){bar.classList.remove('open');document.getElementById('pdfcaret').textContent=' ▶ ';}
   });
 })();
 const tbody=document.getElementById('tbody');
