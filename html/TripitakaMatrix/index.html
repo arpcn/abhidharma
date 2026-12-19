@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>藏經矩陣 · 線上查詢版</title>
+<title>藏經矩陣 · 在線</title>
 <style>
 :root{--bg:#faf9f6;--fg:#22201c;--card:#fff;--line:#e0dcd2;--accent:#8a5a2b;--link:#1a5fb4;--muted:#7a746a;--head:#efeae0;--series:#1a5fb4;--empty:#b8b3a8;}
 *{box-sizing:border-box;}
@@ -94,8 +94,8 @@ tbody tr:hover th{background:#ded7c8;}
 </head>
 <body>
 <header>
-  <h1>藏經矩陣 · 線上查詢版</h1>
-  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入自己的網盤前綴</b>，之後點「鏈接」即開網盤中對應的冊；每卷都標了頁碼，點過連結後切回本頁還會顯示頁碼提示，可一鍵複製貼到網盤頁碼框。</div>
+  <h1>藏經矩陣 · 在線</h1>
+  <div class="hint">索引隨開即載；卷目在點格子時才去查。行＝經、列＝藏，點有編號的格子展開卷目。<b>首次使用請先在下方「PDF 目錄」填入自己的網盤前綴</b>，之後點「鏈接」即開網盤中對應的冊；每卷都標了頁碼，點過鏈接後切回本頁還會顯示頁碼提示，可一鍵複製貼到網盤頁碼框。</div>
   <div class="bar">
     <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
     <span class="stat" id="stat">載入中…</span>
@@ -115,7 +115,7 @@ tbody tr:hover th{background:#ded7c8;}
     </span>
     <button class="btn" id="pdfapply">套用</button>
     <button class="btn" id="pdfreset">還原</button>
-    <button class="btn" id="pdfclear" title="只清歷史記錄,不影響當前設定">清記錄</button>
+    <button class="btn" id="pdfclear" title="只清歷史記錄,不影響當前设置">清記錄</button>
     <span id="pdfstat" class="tog"></span>
     </span>
   </div>
@@ -182,7 +182,7 @@ function shortRoot(r){
   return out.length>26?'…'+out.slice(-24):out;
 }
 function showPdfStat(msg){
-  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設定，存於本機）':'（尚未設定：請在上方填 PDF 目錄）');
+  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已设置，存於本機）':'（尚未设置：請在上方填 PDF 目錄）');
   const brief=document.getElementById('pdfbrief');
   brief.textContent=PDFROOT?'（'+shortRoot(PDFROOT)+'）':'';
 }
@@ -345,9 +345,9 @@ tbody.addEventListener('click',e=>{
     if(needSetup()){
       document.getElementById('dlgbody').innerHTML=
         '<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div>'+
-        '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未設定 PDF 目錄，故不顯示鏈接。<br>'+
+        '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未设置 PDF 目錄，故不顯示鏈接。<br>'+
         '請在頁首「PDF 目錄」填入自己的網盤前綴（例如 <code>https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/</code>），'+
-        '點「套用」後再點此格即可。設定只保存在瀏覽器。</div>';
+        '點「套用」後再點此格即可。设置只保存在瀏覽器。</div>';
       return;
     }
     let h='<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div><ul>';
@@ -364,7 +364,7 @@ tbody.addEventListener('click',e=>{
 // 點「鏈接」後在本頁留下醒目的頁碼提示(跳到新分頁後仍能切回來看),並嘗試複製頁碼。
 function showPageTip(pg){
   const tip=document.getElementById('pagtip');
-  tip.innerHTML='網盤已開啟此冊　·　請在預覽器頁碼框輸入 <b>'+esc(pg)+'</b> 頁'+
+  tip.innerHTML='網盤已打开此冊　·　請在預覽器頁碼框輸入 <b>'+esc(pg)+'</b> 頁'+
     '<button class="btn cpbtn" id="tipcopy" style="margin-left:8px">複製 '+esc(pg)+'</button>';
   tip.className='pagtip on';
   document.getElementById('tipcopy').onclick=()=>copyPage(pg);
