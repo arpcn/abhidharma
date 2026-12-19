@@ -114,9 +114,9 @@ tbody tr:hover th{background:#ded7c8;}
     <span class="pdfinput">
     <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
+    <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清空</button>
     <button class="btn" id="pdfapply">套用</button>
     </span>
-    <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清輸入框</button>
     <button class="btn" id="pdfclear" title="只清歷史記錄，不影響當前設置">清記錄</button>
     <span id="pdfstat" class="tog"></span>
     </span>
@@ -393,7 +393,7 @@ document.getElementById('close').onclick=()=>modal.classList.remove('on');
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
 
 // 手機不認 title 懸停說明；長按約 0.5 秒彈出氣泡提示，鬆手／滑動即收起。
-// 長按產生的 click 要攔掉，避免誤觸「清輸入框／清記錄」。
+// 長按產生的 click 要攔掉，避免誤觸「清空／清記錄」。
 (function(){
   const els=[...document.querySelectorAll('[title]')].filter(e=>e.matches('.btn,.tog,select'));
   let timer=null, hideT=null, longEl=null, fired=false, bubble=null;
