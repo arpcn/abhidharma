@@ -114,8 +114,8 @@ tbody tr:hover th{background:#ded7c8;}
     <select id="pdfpick" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
     </span>
     <button class="btn" id="pdfapply">套用</button>
-    <button class="btn" id="pdfreset">還原</button>
-    <button class="btn" id="pdfclear" title="只清歷史記錄,不影響當前设置">清記錄</button>
+    <button class="btn" id="pdfreset" title="清空輸入框，不刪歷史記錄">還原</button>
+    <button class="btn" id="pdfclear" title="只清歷史記錄，不影響當前設置">清記錄</button>
     <span id="pdfstat" class="tog"></span>
     </span>
   </div>
@@ -182,7 +182,7 @@ function shortRoot(r){
   return out.length>26?'…'+out.slice(-24):out;
 }
 function showPdfStat(msg){
-  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已设置，存於本機）':'（尚未设置：請在上方填 PDF 目錄）');
+  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設置，存於本機）':'（尚未設置：請在上方填 PDF 目錄）');
   const brief=document.getElementById('pdfbrief');
   brief.textContent=PDFROOT?'（'+shortRoot(PDFROOT)+'）':'';
 }
@@ -345,9 +345,9 @@ tbody.addEventListener('click',e=>{
     if(needSetup()){
       document.getElementById('dlgbody').innerHTML=
         '<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div>'+
-        '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未设置 PDF 目錄，故不顯示鏈接。<br>'+
+        '<div style="padding:12px 0;line-height:1.9;color:var(--muted)">尚未設置 PDF 目錄，故不顯示鏈接。<br>'+
         '請在頁首「PDF 目錄」填入自己的網盤前綴（例如 <code>https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/</code>），'+
-        '點「套用」後再點此格即可。设置只保存在瀏覽器。</div>';
+        '點「套用」後再點此格即可。設置只保存在瀏覽器。</div>';
       return;
     }
     let h='<div class="zangline">共 '+arr.length+' 卷 · '+esc(inf.t||'')+'</div><ul>';
@@ -364,7 +364,7 @@ tbody.addEventListener('click',e=>{
 // 點「鏈接」後在本頁留下醒目的頁碼提示(跳到新分頁後仍能切回來看),並嘗試複製頁碼。
 function showPageTip(pg){
   const tip=document.getElementById('pagtip');
-  tip.innerHTML='網盤已打开此冊　·　請在預覽器頁碼框輸入 <b>'+esc(pg)+'</b> 頁'+
+  tip.innerHTML='網盤已打開此冊　·　請在預覽器頁碼框輸入 <b>'+esc(pg)+'</b> 頁'+
     '<button class="btn cpbtn" id="tipcopy" style="margin-left:8px">複製 '+esc(pg)+'</button>';
   tip.className='pagtip on';
   document.getElementById('tipcopy').onclick=()=>copyPage(pg);
