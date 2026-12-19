@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>使用說明 · 藏經矩陣線上版</title>
+<style>
+:root{--bg:#faf9f6;--fg:#22201c;--card:#fff;--line:#e0dcd2;--accent:#8a5a2b;--link:#1a5fb4;--muted:#7a746a;--head:#efeae0;--warn:#b23b2e;--warn-bg:#f7e4e0;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:15px;line-height:1.85;}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px 60px;}
+header{padding:22px 0 14px;border-bottom:2px solid var(--line);margin-bottom:8px;}
+h1{font-size:22px;margin:0 0 4px;color:var(--accent);font-weight:600;}
+.sub{color:var(--muted);font-size:13px;}
+.back{display:inline-block;margin-top:12px;color:var(--link);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:6px 14px;background:var(--card);}
+.back:hover{background:var(--head);}
+h2{font-size:18px;color:var(--accent);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-weight:600;}
+h3{font-size:15px;margin:18px 0 6px;font-weight:600;}
+p{margin:9px 0;}
+ul,ol{margin:9px 0;padding-left:24px;}
+li{margin:5px 0;}
+b,strong{color:var(--accent);}
+code{background:var(--head);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:13px;word-break:break-all;font-family:Consolas,Monaco,monospace;}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;margin:14px 0;}
+.box.warn{background:var(--warn-bg);border-left-color:var(--warn);border-color:#e8bcb4;}
+.box p:first-child{margin-top:0;}
+.box p:last-child{margin-bottom:0;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+th{background:var(--head);font-weight:600;}
+.tag{display:inline-block;background:var(--head);color:var(--muted);border-radius:4px;padding:0 7px;font-size:12px;margin-left:6px;}
+.foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;}
+@media(max-width:640px){
+  body{font-size:14px;}
+  .wrap{padding:0 14px 50px;}
+  h1{font-size:19px;}
+  th,td{padding:7px 8px;font-size:13px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>藏經矩陣 · 線上版使用說明</h1>
+  <div class="sub">用手機或電腦瀏覽器查經、開 PDF　·　資料原文照錄，未改繁簡</div>
+  <a class="back" href="index.html">← 返回查詢頁</a>
+</header>
+
+<h2>一、這是什麼</h2>
+<p>這是一張「經 × 藏」的對照索引：<b>行是經、列是藏</b>。格子裡的數字是這部經在該藏中的<b>經號</b>，點擊展開這部經在該藏中的卷目清單，鏈接指向對應的pdf頁面。</p>
+<p>資料取自 TripitakaMatrix 的 <code>book-info</code> / <code>matrix</code> / <code>zang</code>，轉為精簡格式。<b>原檔與資料均未改動，原文照錄，未改繁簡。</b></p>
+
+<h2>二、查一部經</h2>
+<ol>
+  <li>在頂部搜索框輸入經名，例如「金剛」「般若」「阿含」。想不起全名時，只輸入兩三個字即可。</li>
+  <li>找到經名那一行，往右看各藏欄位；格子裡的數字是經號。</li>
+  <li>點擊經號，彈出<b>卷目清單</b>，每一卷後面有「鏈接」和頁碼，指向對應的pdf頁面。</li>
+  <li>滑鼠停在格子上（手機長按），可看到「排序號 · 該藏經名 · 卷數」。</li>
+</ol>
+<div class="box">
+  <p><b>淺灰色的格子</b>：有經號，但暫時沒有卷目，點不開。</p>
+</div>
+
+<h2>三、首次使用：設定 PDF 目錄</h2>
+<p>網頁本身不含 PDF。第一次使用時，先在上方「PDF 目錄」填入<b>自己的網盤前綴</b>，再點「套用」。</p>
+<div class="box warn">
+  <p>前綴要<b>串到 <code>matrix-files/pdf/</code> 為止</b>。程式會自動接上「藏經子目錄／卷名.pdf」。填好後點「鏈接」才會開到對應的冊。</p>
+</div>
+<p>在手機上，「PDF 目錄」那一欄默認收起，點一下標題展開。設定<b>只保存在本地的瀏覽器</b>，不會上傳。</p>
+
+<h3>填寫示例</h3>
+<table>
+  <tr><th>情況</th><th>填什麼</th></tr>
+  <tr><td>百度網盤1</td><td><code>https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/</code></td></tr>
+  <tr><td>百度網盤2</td><td><code>https://pan.baidu.com/pfile/docview?path=/網盤路徑/matrix-files/pdf/</code></td></tr>
+  <tr><td>本機（电脑）</td><td><code>E:/藏经矩阵/matrix-files/pdf/</code> 或 <code>file:///E:/...</code></td></tr>
+</table>
+<p>第二次打開會自動帶入；也可以從旁邊的下拉框選以前用過的路徑（最多記 12 筆）。</p>
+
+<h2>四、頁碼怎麼看 <span class="tag">手機重點</span></h2>
+<p>卷目清單裡每一卷都標了頁碼，例如 <code>#page=37</code> 表示這卷第 37 頁開始。</p>
+<ul>
+  <li><b>手機</b>：網盤 App 通常會忽略連結末尾的 <code>#page=N</code>。所以點過連結後<b>切回本頁</b>，頁面會顯示一個黃色頁碼提示，點旁邊按鈕複製頁碼，再到網盤的頁碼框貼上即可。</li>
+  <li><b>電腦</b>：若裝了配套的跳頁腳本，點開網盤 PDF 後會自動跳到該頁（見本地版說明）。</li>
+</ul>
+
+<h2>五、兩個顯示開關</h2>
+<ul>
+  <li><b>表頭顯示年代</b>：勾選後，每一藏的表頭豎排顯示其年代。</li>
+  <li><b>完整表格</b>：默認只渲染看得見的行，滾動快。想在瀏覽器裡<b>全選複製整張表</b>時勾上它——會一次載入全部 5654 行，首次載入稍慢。</li>
+</ul>
+<div class="box">
+  <p>表格用<b>虛擬滾動</b>：只畫出螢幕附近的行，滚到哪算到哪，所以首屏很快。首列經名固定寬度，太長的名字顯示省略號，<b>滑鼠懸停或長按可看完整經名</b>。</p>
+</div>
+
+<h2>六、常見問題</h2>
+<h3>點「鏈接」沒反應？</h3>
+<p>多半是「PDF 目錄」沒填或填得不對。確認前綴串到 <code>matrix-files/pdf/</code>，且結尾有斜線，再點「套用」。</p>
+<h3>手機上頁碼沒自動跳？</h3>
+<p>正常現象。網盤 App 不看 <code>#page</code>，請用第四節的頁碼提示手動輸入。</p>
+<h3>找不到某部經？</h3>
+<p>只輸入兩三个字試試，例如「般若」「阿含」「俱舍」。太長的全名有時反而搜不到。</p>
+
+<div class="foot">
+  資料取自 TripitakaMatrix，原文照錄，未改動原始資料。本頁設定僅存於本機瀏覽器，不聯外網、不搜集資料。
+</div>
+</div>
+</body>
+</html>
