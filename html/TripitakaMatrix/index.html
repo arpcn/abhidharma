@@ -21,7 +21,7 @@ h1{font-size:18px;margin:0 0 3px;color:var(--accent);font-weight:600;}
 .pdfinput:focus-within{border-color:var(--accent);}
 .pdfinput input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:7px 9px;font-size:12px;outline:none;}
 .pdfinput select{flex:none;max-width:150px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--head);color:var(--muted);font-size:12px;padding:7px 6px;cursor:pointer;outline:none;}
-.btn{padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;}
+.btn{padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .btn:hover{background:var(--head);}
 .pdfbar{margin-top:7px;}
 .pdftoggle{cursor:pointer;user-select:none;}
@@ -390,6 +390,47 @@ document.getElementById('dlgbody').addEventListener('click',e=>{
 });
 document.getElementById('close').onclick=()=>modal.classList.remove('on');
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
+
+// 手機不認 title 懸停說明；長按約 0.5 秒彈出氣泡提示，鬆手／滑動即收起。
+// 長按產生的 click 要攔掉，避免誤觸「還原／清記錄」。
+(function(){
+  const els=[...document.querySelectorAll('[title]')].filter(e=>e.matches('.btn,.tog,select'));
+  let timer=null, hideT=null, longEl=null, fired=false, bubble=null;
+  function ensureBubble(){
+    if(bubble)return bubble;
+    bubble=document.createElement('div');
+    bubble.style.cssText='position:fixed;z-index:99999;max-width:80vw;padding:8px 11px;border-radius:6px;background:#22201c;color:#fff;font-size:12px;line-height:1.5;box-shadow:0 3px 12px rgba(0,0,0,.28);opacity:0;transition:opacity .15s;pointer-events:none;';
+    document.body.appendChild(bubble);
+    return bubble;
+  }
+  function show(el){
+    const t=el.getAttribute('title'); if(!t)return;
+    const b=ensureBubble(); b.textContent=t; b.style.opacity='1';
+    const r=el.getBoundingClientRect(), w=b.offsetWidth||200;
+    let x=r.left+r.width/2-w/2; x=Math.max(8,Math.min(x,window.innerWidth-w-8));
+    let y=r.top-(b.offsetHeight||40)-8; if(y<8)y=r.bottom+8;
+    b.style.left=x+'px'; b.style.top=y+'px';
+    longEl=el; fired=true;
+  }
+  function hide(delay){
+    clearTimeout(timer); timer=null;
+    clearTimeout(hideT);
+    hideT=setTimeout(()=>{if(bubble)bubble.style.opacity='0';},delay||0);
+  }
+  els.forEach(el=>{
+    el.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1)return;
+      fired=false;
+      timer=setTimeout(()=>show(el),500);
+    },{passive:true});
+    el.addEventListener('touchend',()=>hide(1600));
+    el.addEventListener('touchcancel',()=>hide(0));
+    el.addEventListener('touchmove',()=>hide(0),{passive:true});
+  });
+  document.addEventListener('click',e=>{
+    if(fired&&longEl){e.preventDefault();e.stopPropagation();fired=false;longEl=null;}
+  },true);
+})();
 </script>
 </body>
 </html>
