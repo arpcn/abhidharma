@@ -20,7 +20,8 @@ h1{font-size:18px;margin:0 0 3px;color:var(--accent);font-weight:600;}
 .pdfinput{display:flex;align-items:stretch;width:340px;max-width:100%;border:1px solid var(--line);border-radius:5px;background:var(--card);overflow:hidden;}
 .pdfinput:focus-within{border-color:var(--accent);}
 .pdfinput input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:7px 9px;font-size:12px;outline:none;}
-.pdfinput select{flex:none;max-width:150px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--head);color:var(--muted);font-size:12px;padding:7px 6px;cursor:pointer;outline:none;}
+.pdfinput .btn{flex:none;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--head);}
+#pdfpick{flex:none;max-width:150px;border:1px solid var(--line);border-radius:5px;background:var(--head);color:var(--muted);font-size:12px;padding:7px 6px;cursor:pointer;outline:none;}
 .btn{padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--fg);font-size:12px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .btn:hover{background:var(--head);}
 .pdfbar{margin-top:7px;}
@@ -78,6 +79,7 @@ tbody tr:hover th{background:#ded7c8;}
   #q{width:100%;}
   .pdfinput{width:100%;}
   .pdfinput select{max-width:135px;}
+  #pdfpick{max-width:135px;}
   .btn{padding:8px 12px;}
   .pdfbar{gap:6px;}
   .pdftoggle{padding:6px 0;}
@@ -106,15 +108,15 @@ tbody tr:hover th{background:#ded7c8;}
     <a class="helplink" href="help.html" target="_blank">幫助</a>
   </div>
   <div class="bar pdfbar" id="pdfbar">
-    <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret"> ▶ </span><span id="pdfbrief"></span></span>
+    <span class="tog pdftoggle" id="pdftoggle" title="點一下展開／收起；每人填自己的網盤前綴，只存自己瀏覽器，不會上傳。">PDF 目錄<span class="caret" id="pdfcaret"> ▶ </span></span>
+    <select id="pdfpick" title="歷史記錄：選一個即生效，不用按套用"><option value="">歷史記錄…</option></select>
     <span class="pdfcontrols" id="pdfcontrols">
     <span class="pdfinput">
     <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
-    <select id="pdfpick" title="歷史記錄：選一個即套用"><option value="">歷史記錄…</option></select>
-    </span>
     <button class="btn" id="pdfapply">套用</button>
-    <button class="btn" id="pdfreset" title="清空輸入框，不刪歷史記錄">還原</button>
+    </span>
+    <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清輸入框</button>
     <button class="btn" id="pdfclear" title="只清歷史記錄，不影響當前設置">清記錄</button>
     <span id="pdfstat" class="tog"></span>
     </span>
@@ -183,8 +185,6 @@ function shortRoot(r){
 }
 function showPdfStat(msg){
   document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設置，存於本機）':'（尚未設置：請在上方填 PDF 目錄）');
-  const brief=document.getElementById('pdfbrief');
-  brief.textContent=PDFROOT?'（'+shortRoot(PDFROOT)+'）':'';
 }
 function needSetup(){return !PDFROOT;}
 function renderHist(){
@@ -203,10 +203,15 @@ function setRoot(v,remember){
   try{localStorage.setItem(LS_CUR,PDFROOT);}catch(e){}
   renderHist();showPdfStat(remember?'已套用並記錄':'已套用');
 }
-document.getElementById('pdfapply').onclick=()=>setRoot(pdfInput.value,true);
-pdfInput.addEventListener('keydown',e=>{if(e.key==='Enter')setRoot(pdfInput.value,true);});
+function applyRoot(){
+  if(!pdfInput.value.trim()){showPdfStat('請先輸入 PDF 目錄');return;}
+  setRoot(pdfInput.value,true);
+  if(window.innerWidth<=640){document.getElementById('pdfbar').classList.remove('open');document.getElementById('pdfcaret').textContent=' ▶ ';}
+}
+document.getElementById('pdfapply').onclick=applyRoot;
+pdfInput.addEventListener('keydown',e=>{if(e.key==='Enter')applyRoot();});
 document.getElementById('pdfpick').addEventListener('change',e=>{if(e.target.value)setRoot(e.target.value,true);});
-document.getElementById('pdfreset').onclick=()=>setRoot('',false);
+document.getElementById('pdfreset').onclick=()=>{pdfInput.value='';pdfInput.focus();};
 document.getElementById('pdfclear').onclick=()=>{
   hist=[];
   try{localStorage.removeItem(LS_HIST);}catch(e){}
@@ -220,10 +225,6 @@ pdfInput.value=PDFROOT;renderHist();showPdfStat();
     const open=bar.classList.toggle('open');
     document.getElementById('pdfcaret').textContent=open?' ▼ ':' ▶ ';
   };
-  // 套用後自動收起,省空間;首次展開時聚焦輸入框。
-  document.getElementById('pdfapply').addEventListener('click',()=>{
-    if(window.innerWidth<=640){bar.classList.remove('open');document.getElementById('pdfcaret').textContent=' ▶ ';}
-  });
 })();
 const tbody=document.getElementById('tbody');
 function yrText(z){
@@ -392,7 +393,7 @@ document.getElementById('close').onclick=()=>modal.classList.remove('on');
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
 
 // 手機不認 title 懸停說明；長按約 0.5 秒彈出氣泡提示，鬆手／滑動即收起。
-// 長按產生的 click 要攔掉，避免誤觸「還原／清記錄」。
+// 長按產生的 click 要攔掉，避免誤觸「清輸入框／清記錄」。
 (function(){
   const els=[...document.querySelectorAll('[title]')].filter(e=>e.matches('.btn,.tog,select'));
   let timer=null, hideT=null, longEl=null, fired=false, bubble=null;
