@@ -55,6 +55,10 @@ td.none{color:#c9c4b8;}
 .helplink:hover{color:var(--accent);border-bottom-color:var(--accent);}
 thead th.zname .yr{display:none;font-size:9.5px;color:var(--muted);text-orientation:mixed;line-height:1.05;margin-top:5px;}
 body.show-yr thead th.zname .yr{display:block;}
+thead th[data-sort]{cursor:pointer;user-select:none;}
+thead th[data-sort]:hover{background:#d8d2c4;}
+thead th.sorted{background:#d2dbe8;}
+thead th .sortarrow{position:absolute;top:0;right:2px;color:var(--accent);font-size:10px;line-height:1;writing-mode:horizontal-tb;pointer-events:none;}
 tbody tr:hover th{background:#ded7c8;}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;}
 .modal.on{display:flex;align-items:center;justify-content:center;}
@@ -100,6 +104,7 @@ tbody tr:hover th{background:#ded7c8;}
   <div class="hint">點擊經號展開卷目。<b>首次使用</b>請先在下方<b>PDF 目錄</b>填入網盤目錄前綴。</div>
   <div class="bar">
     <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
+    <button class="btn" id="sortreset" title="清除排序，恢復默認順序">重置排序</button>
     <span class="stat" id="stat">載入中…</span>
     <span id="load"></span>
     <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>無卷目</span>
@@ -134,6 +139,8 @@ tbody tr:hover th{background:#ded7c8;}
 <script>
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const Z=window.IDX.z, ALL=window.IDX.r;
+const ROW_ORDER=new Map();  // 每行在 ALL 里的原序，供「经名」列按原序排（避免排序時反复 indexOf）
+ALL.forEach((r,i)=>ROW_ORDER.set(r,i));
 // 不固定任何人的路徑：誰用誰填,存在各自瀏覽器裡。示例見 placeholder。
 const DEFAULT_ROOT='';
 // 網址前綴裡若有未編碼的中文字,補成 %XX(已編碼的 %XX 原樣保留)。
@@ -239,10 +246,10 @@ function yrText(z){
   if(ok(a[1]))return '至 '+a[1];
   return '年代未詳';
 }
-document.getElementById('thead').innerHTML='<th class="corner">經名</th>'+Z.map(z=>{
+document.getElementById('thead').innerHTML='<th class="corner" data-sort="__name__" title="點此排序：升序 → 降序 → 取消"><span class="sortarrow"></span>經名</th>'+Z.map(z=>{
   const tip=z.t+'（'+yrText(z)+'）';
   const yr=yrText(z);
-  return '<th class="zname" title="'+esc(tip)+'"><span>'+esc(z.s)+'</span><span class="yr">'+esc(yr)+'</span></th>';
+  return '<th class="zname" data-sort="'+esc(z.c)+'" title="'+esc(tip)+'　·　點此排序"><span class="sortarrow"></span><span>'+esc(z.s)+'</span><span class="yr">'+esc(yr)+'</span></th>';
 }).join('');
 document.getElementById('showYear').addEventListener('change',e=>{
   document.body.classList.toggle('show-yr',e.target.checked);
@@ -253,7 +260,40 @@ const BUFFER=6;             // 上下各多渲染幾行,滾動時不出現空白
 const COLS=Z.length+1;      // 每行<td>數(首列經名 + 各藏)
 let view=ALL;               // 當前篩選後的行
 let fullMode=false;         // 完整表格模式(一次渲染全部,便於複製)
+// 排序：sortKey=null 不排(數據原序) / '__name__' 经名列 / 藏代碼；sortDir=1 升 -1 降
+let sortKey=null, sortDir=0;
 const scrollEl=document.querySelector('.scroll');
+// 取某行在指定藏的排序號(orderId)，用于数值排序；沒有该藏或無序號返回 null（排末尾）
+function ordOf(r,code){
+  const oi=(r[4]&&r[4][code])||null;
+  if(!oi)return null;
+  const n=parseInt(oi[0],10);
+  return isNaN(n)?null:n;
+}
+// 對 view 排序：篩選後再排，作用範圍即當前筛选結果
+function applySort(){
+  if(!sortKey||!sortDir)return;
+  if(sortKey==='__name__'){
+    view.sort((a,b)=>sortDir*(ROW_ORDER.get(a)-ROW_ORDER.get(b)));
+  }else{
+    const c=sortKey;
+    view.sort((a,b)=>{
+      const x=ordOf(a,c),y=ordOf(b,c);
+      if(x===null&&y===null)return 0;
+      if(x===null)return 1;
+      if(y===null)return -1;
+      return sortDir*(x-y);
+    });
+  }
+}
+// 更新表頭箭頭：▲升 ▼降；其餘列清空
+function updateSortArrow(){
+  document.querySelectorAll('#thead th[data-sort]').forEach(th=>{
+    const on=th.getAttribute('data-sort')===sortKey&&sortDir!==0;
+    const a=th.querySelector('.sortarrow');
+    if(a)a.textContent=on?(sortDir>0?'▲':'▼'):'';
+  });
+}
 
 // 單行 HTML。完整模式與虛擬模式共用,保證兩者顯示完全一致。
 function rowHtml(r){
@@ -300,11 +340,29 @@ function paintVirtual(){
 function paint(){if(fullMode)renderAll();else paintVirtual();}
 function render(filter){
   filter=(filter||'').trim().toLowerCase();
-  view=filter?ALL.filter(r=>r[0].toLowerCase().indexOf(filter)>=0):ALL;
+  // 先篩選（有篩選就只排這部分，沒有就全部），再排序
+  view=filter?ALL.filter(r=>r[0].toLowerCase().indexOf(filter)>=0):ALL.slice();
+  applySort();
   scrollEl.scrollTop=0;
   paint();
 }
 render('');
+// 點表頭：三態循環 升序 → 降序 → 取消排序
+document.getElementById('thead').addEventListener('click',e=>{
+  const th=e.target.closest('th[data-sort]');if(!th)return;
+  const k=th.getAttribute('data-sort');
+  if(sortKey!==k){sortKey=k;sortDir=1;}
+  else if(sortDir===1){sortDir=-1;}
+  else{sortKey=null;sortDir=0;}
+  updateSortArrow();
+  render(document.getElementById('q').value);
+});
+// 重置排序：清除排序，保留篩選詞
+document.getElementById('sortreset').addEventListener('click',()=>{
+  sortKey=null;sortDir=0;
+  updateSortArrow();
+  render(document.getElementById('q').value);
+});
 document.getElementById('q').addEventListener('input',e=>render(e.target.value));
 
 // 滾動時重繪可見行(requestAnimationFrame 節流)
