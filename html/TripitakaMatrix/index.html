@@ -460,44 +460,55 @@ document.getElementById('dlgbody').addEventListener('click',e=>{
 document.getElementById('close').onclick=()=>modal.classList.remove('on');
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('on');};
 
-// 手機不認 title 懸停說明；長按約 0.5 秒彈出氣泡提示，鬆手／滑動即收起。
-// 長按產生的 click 要攔掉，避免誤觸「清空／清記錄／▼」。
+// 手機不認 title 懸停說明；長按約 0.5 秒彈出氣泡，鬆手／滑動即收起。
+// 事件委托：動態生成的表格格子（經名、藏名、卷目提示）也一併覆蓋；長按產生的 click 要攔掉。
 (function(){
-  const els=[...document.querySelectorAll('[title]')].filter(e=>e.matches('.btn,.tog,select'));
-  let timer=null, hideT=null, longEl=null, fired=false, bubble=null;
-  function ensureBubble(){
+  'use strict';
+  var DELAY=500,HIDE_AFTER=1600,GUARD=700,TOL=10;
+  var timer=null,hideT=null,guardT=null,sx=0,sy=0,fired=false,cur=null,bubble=null;
+  function ensure(){
     if(bubble)return bubble;
     bubble=document.createElement('div');
-    bubble.style.cssText='position:fixed;z-index:99999;max-width:80vw;padding:8px 11px;border-radius:6px;background:#22201c;color:#fff;font-size:12px;line-height:1.5;box-shadow:0 3px 12px rgba(0,0,0,.28);opacity:0;transition:opacity .15s;pointer-events:none;';
+    bubble.style.cssText='position:fixed;z-index:99999;max-width:80vw;padding:8px 11px;border-radius:6px;background:#22201c;color:#fff;font-size:12px;line-height:1.5;box-shadow:0 3px 12px rgba(0,0,0,.28);opacity:0;transition:opacity .15s;pointer-events:none;word-break:break-word;';
     document.body.appendChild(bubble);
     return bubble;
   }
   function show(el){
-    const t=el.getAttribute('title'); if(!t)return;
-    const b=ensureBubble(); b.textContent=t; b.style.opacity='1';
-    const r=el.getBoundingClientRect(), w=b.offsetWidth||200;
-    let x=r.left+r.width/2-w/2; x=Math.max(8,Math.min(x,window.innerWidth-w-8));
-    let y=r.top-(b.offsetHeight||40)-8; if(y<8)y=r.bottom+8;
-    b.style.left=x+'px'; b.style.top=y+'px';
-    longEl=el; fired=true;
+    var t=el.getAttribute('title');if(!t)return;
+    var b=ensure();b.textContent=t;b.style.opacity='1';
+    var r=el.getBoundingClientRect(),w=b.offsetWidth||200,h=b.offsetHeight||40;
+    var x=r.left+r.width/2-w/2;x=Math.max(8,Math.min(x,window.innerWidth-w-8));
+    var y=r.top-h-8;if(y<8)y=Math.min(window.innerHeight-h-8,r.bottom+8);
+    b.style.left=x+'px';b.style.top=y+'px';
+    fired=true;cur=el;clearTimeout(guardT);
   }
-  function hide(delay){
-    clearTimeout(timer); timer=null;
-    clearTimeout(hideT);
-    hideT=setTimeout(()=>{if(bubble)bubble.style.opacity='0';},delay||0);
+  function hide(d){clearTimeout(timer);timer=null;clearTimeout(hideT);hideT=setTimeout(function(){if(bubble)bubble.style.opacity='0';},d||0);}
+  function pick(e){
+    var el=e.target;if(!el||!el.closest)return null;
+    el=el.closest('[title]');
+    return (el&&el.tagName!=='OPTION')?el:null;
   }
-  els.forEach(el=>{
-    el.addEventListener('touchstart',e=>{
-      if(e.touches.length!==1)return;
-      fired=false;
-      timer=setTimeout(()=>show(el),500);
-    },{passive:true});
-    el.addEventListener('touchend',()=>hide(1600));
-    el.addEventListener('touchcancel',()=>hide(0));
-    el.addEventListener('touchmove',()=>hide(0),{passive:true});
-  });
-  document.addEventListener('click',e=>{
-    if(fired&&longEl){e.preventDefault();e.stopPropagation();fired=false;longEl=null;}
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1)return;
+    var el=pick(e);if(!el)return;
+    fired=false;cur=null;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+    clearTimeout(timer);timer=setTimeout(function(){show(el);},DELAY);
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!timer)return;
+    var t=e.touches[0];
+    if(t&&(Math.abs(t.clientX-sx)>TOL||Math.abs(t.clientY-sy)>TOL))hide(0);
+  },{passive:true});
+  document.addEventListener('touchend',function(){
+    hide(HIDE_AFTER);
+    if(fired){clearTimeout(guardT);guardT=setTimeout(function(){fired=false;cur=null;},GUARD);}
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){hide(0);},{passive:true});
+  document.addEventListener('click',function(e){
+    if(!fired)return;
+    var hit=cur&&(e.target===cur||(cur.contains&&cur.contains(e.target)));
+    if(hit){e.preventDefault();e.stopPropagation();}
+    fired=false;cur=null;clearTimeout(guardT);
   },true);
 })();
 </script>
