@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>由文件查卷目 · 藏經總目錄</title>
+<link rel="stylesheet" href="common.css">
+<style>
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.on:hover{background:#164a63;border-color:#164a63;color:#fff}
+.fpath{font-family:Consolas,"Courier New",monospace;font-size:12px;word-break:break-all}
+/* 按文件夾分組折疊 */
+.dirhead{cursor:pointer}
+.dirhead>td{background:var(--soft);padding:6px 9px;border-left:3px solid var(--accent)}
+.dirhead:hover>td{background:#e3eef3}
+.dtoggle{padding:3px 9px;margin-right:10px;font-size:12px;font-weight:400}
+.dpath{font-family:Consolas,"Courier New",monospace;font-size:13px;word-break:break-all}
+.dmeta{color:var(--muted);font-size:12px;font-weight:400;margin-left:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>由文件查卷目</h1>
+  <div class="sub"><a href="index.html">← 返回總目錄</a>　<a href="../index.html">返回矩陣表格</a>　由 PDF 相對路徑反查引用它的卷目</div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="toolbar bar">
+  <input type="search" id="q" placeholder="搜索文件夾、檔名或相對路徑">
+  <button id="clear" type="button">清空</button>
+  <button id="allBtn" type="button">展開全部</button>
+  <button id="onlyUnused" type="button">只看未用文件</button>
+  <label>順序</label>
+  <select id="order"><option value="rel">相對路徑</option><option value="n">卷目數（多→少）</option></select>
+  <label>PDF 根目錄</label>
+  <input type="text" id="root" style="min-width:330px" title="可改成本機路徑或服務根目錄" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/">
+  <span class="muted" id="count"></span>
+</div>
+<table id="tbl">
+  <thead><tr>
+    <th class="num">#</th><th>相對路徑</th><th class="num">卷目數</th><th>藏別</th><th>操作</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+<div class="more" id="more"></div>
+<div class="note" id="note"></div>
+</div>
+<script src="data/_meta.js"></script>
+<script src="data/_files.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DEFROOT='';   // 在線版不固定任何人的路徑：誰用誰填，存在各自瀏覽器裡
+  var M=window.FILEMETA||{}, IDX=window.FILEIDX||{}, UNUSED=window.FILEUNUSED||[];
+  var ZM=window.CATMETA||{}, zname={}, DIRRANK=Object.create(null), CODERANK=Object.create(null);
+  (ZM.summary||[]).forEach(function(s,i){
+    zname[s.c]=s.t;CODERANK[s.c]=i+1;
+    (s.dirs||[]).forEach(function(d){if(!(d in DIRRANK))DIRRANK[d]=i+1;});
+  });
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var tbody=document.querySelector('#tbl tbody'), more=document.getElementById('more');
+  var rootInput=document.getElementById('root');
+  try{rootInput.value=localStorage.getItem('tm_catalog_root')||localStorage.getItem('tripitaka_site_pdfroot')||DEFROOT;}catch(e){rootInput.value=DEFROOT;}
+  function root(){var r=rootInput.value.trim()||DEFROOT;if(r&&!/[\/\\]$/.test(r))r+='/';return r;}
+  function tail(q){return String(q[3]).replace(/^\/+|\/+$/g,'')+'/'+String(q[1]).replace(/^\/+/,'')+'.pdf';}
+  function openA(url){var r=root();return r?'<a class="jlink" href="'+esc(r+url)+'" target="_blank" rel="noopener">打開</a>':'<span class="muted" title="請先在上方填入自己的 PDF 根目錄">未設根目錄</span>';}
+
+  var st=[['唯一 PDF 文件',M.files],['卷目',M.juans],['藏別',M.zang],['文件夾',M.dirs],
+          ['實地 PDF',M.field],['未用',M.unused],['缺失',M.missing]];
+  document.getElementById('stats').innerHTML=st.map(function(p){
+    return '<div><b>'+Number(p[1]||0).toLocaleString('en-US')+'</b>'+esc(p[0])+'</div>';
+  }).join('');
+
+  var keys=Object.keys(IDX), view=[], groups=[], units=[], shown=0, renderedRows=0;
+  var BATCH=120, timer=null, onlyUnused=false;
+  var openDirs=Object.create(null), openRows=Object.create(null);
+  var Z={}, waiting={};
+  function loadCode(code,cb){
+    if(Z[code]){cb();return;}
+    if(waiting[code]){waiting[code].push(cb);return;}
+    waiting[code]=[cb];
+    var s=document.createElement('script');
+    s.src='data/'+encodeURIComponent(code)+'.js';
+    function done(){Z[code]=(window.ZDATA||{})[code]||{rows:[]};var a=waiting[code];delete waiting[code];a.forEach(function(f){f();});}
+    s.onload=done;s.onerror=done;
+    document.head.appendChild(s);
+  }
+  function ensureCodes(codes,cb){
+    if(!codes.length){cb();return;}
+    var left=codes.length;
+    codes.forEach(function(c){loadCode(c,function(){if(--left===0)cb();});});
+  }
+  function dirHtml(g,gi){
+    var on=!!openDirs[g.dir];
+    return '<tr class="dirhead" data-g="'+gi+'"><td colspan="5">'+
+      '<button type="button" class="dtoggle'+(on?' on':'')+'" data-g="'+gi+'">'+(on?'▾ 折疊':'▸ 展開')+'</button>'+
+      '<span class="dpath">'+esc(g.dir)+'/</span>'+
+      '<span class="dmeta">藏序 '+(DIRRANK[g.dir]||'—')+' · '+g.items.length.toLocaleString('en-US')+
+      ' 個文件 · '+g.juans.toLocaleString('en-US')+' 條卷目'+
+      (g.codes.length?' · '+esc(g.codes.join(' ')):'')+'</span></td></tr>';
+  }
+  function rowHtml(r,i,no){
+    var tag=r.n?esc(r.codes):'<span class="tag warn">未被引用</span>';
+    var h='<tr class="rowhead" data-i="'+i+'"><td class="num">'+no+'</td>'+
+      '<td class="fpath">'+esc(r.rel)+'</td><td class="num">'+(r.n||'—')+'</td><td>'+tag+'</td>'+
+      '<td><button type="button" class="copy" data-p="'+esc(r.rel)+'">複製路徑</button>　'+
+      openA(r.rel)+'</td></tr>';
+    h+='<tr class="expand" id="e'+i+'"><td colspan="5"></td></tr>';
+    return h;
+  }
+  function detailHtml(r,hits){
+    var h='<div class="muted" style="padding:6px 0">'+esc(r.rel)+' · '+hits.length+' 條卷目'+
+      (hits.length?'（可點「打開」直接跳到該頁）':'')+'</div>';
+    h+='<table class="jtable"><thead><tr><th class="num">#</th><th>藏</th><th>經名</th><th>卷名</th>'+
+      '<th class="num">頁碼</th><th>操作</th></tr></thead><tbody>';
+    hits.forEach(function(x,i){
+      var link=r.rel+'#page='+x.q[2];
+      h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(x.code)+(zname[x.code]?' <span class="muted">'+esc(zname[x.code])+'</span>':'')+'</td>'+
+        '<td>'+esc(x.row.name)+' <span class="muted">('+esc(x.row.uid)+')</span></td>'+
+        '<td>'+esc(x.q[0])+'</td><td class="num">'+esc(x.q[2])+'</td>'+
+        '<td>'+openA(link)+'　'+
+        '<button type="button" class="copy" data-p="'+esc(link)+'">複製路徑</button></td></tr>';
+    });
+    return h+'</tbody></table>';
+  }
+  function expandRow(i){
+    var e=document.getElementById('e'+i);if(!e||e.classList.contains('on'))return;
+    openRows[i]=true;
+    var r=view[i], td=e.querySelector('td');
+    e.classList.add('on');
+    if(!r.n){td.innerHTML='<div class="muted" style="padding:6px 0">實地有此檔，但沒有任何卷目指向它（未用文件）。</div>';return;}
+    td.innerHTML='<div class="muted" style="padding:6px 0">載入中…</div>';
+    var codes=r.codes.split(',');
+    ensureCodes(codes,function(){
+      var hits=[];
+      codes.forEach(function(code){
+        ((Z[code]||{}).rows||[]).forEach(function(row){
+          (row.v||[]).forEach(function(q){if(tail(q)===r.rel)hits.push({code:code,row:row,q:q});});
+        });
+      });
+      td.innerHTML=detailHtml(r,hits);
+    });
+  }
+  function openRow(i){
+    var e=document.getElementById('e'+i);if(!e)return;
+    if(e.classList.contains('on')){e.classList.remove('on');delete openRows[i];return;}
+    expandRow(i);
+  }
+  function buildUnits(){
+    units=[];
+    groups.forEach(function(g,gi){
+      units.push({t:'dir',g:gi});
+      if(openDirs[g.dir])g.items.forEach(function(i,k){units.push({t:'row',i:i,no:k+1});});
+    });
+  }
+  function buildGroups(q){
+    var map=Object.create(null), order=[];
+    view.forEach(function(r,i){
+      var d=r.rel.split('/')[0];
+      if(!map[d]){map[d]={dir:d,items:[],juans:0,codes:Object.create(null)};order.push(d);}
+      var g=map[d];g.items.push(i);g.juans+=(r.n||0);
+      (r.codes||'').split(',').forEach(function(c){if(c)g.codes[c]=1;});
+    });
+    order.sort(function(a,b){
+      return (DIRRANK[a]||999)-(DIRRANK[b]||999)||a.localeCompare(b,'zh-Hans-CN',{numeric:true});
+    });
+    groups=order.map(function(d){
+      var g=map[d];
+      g.codes=Object.keys(g.codes).sort(function(a,b){
+        return (CODERANK[a]||999)-(CODERANK[b]||999)||a.localeCompare(b);
+      });
+      return g;
+    });
+    if(q)groups.forEach(function(g){openDirs[g.dir]=true;});
+    buildUnits();
+  }
+  function allOpen(){return groups.length>0&&groups.every(function(g){return !!openDirs[g.dir];});}
+  function syncAll(){
+    var b=document.getElementById('allBtn'), a=allOpen();
+    b.textContent=a?'折疊全部':'展開全部';
+    b.classList.toggle('on',a);
+    b.title=a?'收起全部文件夾':'展開全部文件夾';
+  }
+  function moreInfo(){
+    var opened=groups.filter(function(g){return !!openDirs[g.dir];}).length;
+    var s='共 '+groups.length+' 個文件夾，已展開 '+opened+' 個；已顯示 '+renderedRows+' / '+view.length+' 個文件';
+    if(shown<units.length)s+='，向下滾動繼續加載';
+    more.textContent=s;
+  }
+  function append(){
+    var from=shown, end=Math.min(shown+BATCH,units.length), h='';
+    for(var k=from;k<end;k++){
+      var u=units[k];
+      h+=u.t==='dir'?dirHtml(groups[u.g],u.g):rowHtml(view[u.i],u.i,u.no);
+      if(u.t==='row')renderedRows++;
+    }
+    tbody.insertAdjacentHTML('beforeend',h);
+    shown=end;
+    for(var j=from;j<end;j++){if(units[j].t==='row'&&openRows[units[j].i])expandRow(units[j].i);}
+    moreInfo();
+  }
+  function redraw(){
+    tbody.innerHTML='';shown=0;renderedRows=0;append();
+    document.getElementById('count').textContent='顯示 '+view.length+' / '+(onlyUnused?UNUSED.length:keys.length)+' 個文件'+
+      (onlyUnused?'（只看未用文件）':'');
+  }
+  function apply(){
+    var q=document.getElementById('q').value.trim().toLowerCase();
+    var src=onlyUnused
+      ? UNUSED.map(function(k){return {rel:k,n:0,codes:''};})
+      : keys.map(function(k){return {rel:k,n:IDX[k][0],codes:IDX[k][1]};});
+    view=src.filter(function(r){return !q||r.rel.toLowerCase().indexOf(q)>=0||r.codes.toLowerCase().indexOf(q)>=0;});
+    if(document.getElementById('order').value==='n')
+      view.sort(function(a,b){return b.n-a.n||a.rel.localeCompare(b.rel,'zh-Hans-CN');});
+    else view.sort(function(a,b){return a.rel.localeCompare(b.rel,'zh-Hans-CN',{numeric:true});});
+    openRows=Object.create(null);
+    buildGroups(q);
+    syncAll();
+    redraw();
+  }
+  function toggleDir(gi){
+    var g=groups[gi];if(!g)return;
+    if(openDirs[g.dir])delete openDirs[g.dir];else openDirs[g.dir]=true;
+    buildUnits();syncAll();redraw();
+  }
+  document.getElementById('q').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(apply,180);});
+  document.getElementById('clear').onclick=function(){
+    document.getElementById('q').value='';
+    openDirs=Object.create(null);
+    apply();
+  };
+  document.getElementById('order').onchange=function(){apply();};
+  document.getElementById('allBtn').onclick=function(){
+    var a=allOpen();
+    groups.forEach(function(g){if(a)delete openDirs[g.dir];else openDirs[g.dir]=true;});
+    buildUnits();syncAll();redraw();
+  };
+  var ou=document.getElementById('onlyUnused');
+  ou.onclick=function(){
+    onlyUnused=!onlyUnused;
+    ou.textContent=onlyUnused?'顯示全部文件':'只看未用文件';
+    ou.classList.toggle('on',onlyUnused);
+    ou.title=onlyUnused?'當前只列未用文件，點擊回到全部':'只列實地有、但沒有卷目指向的文件';
+    apply();
+  };
+  rootInput.addEventListener('change',function(){try{localStorage.setItem('tm_catalog_root',rootInput.value);}catch(e){}redraw();});
+  tbody.addEventListener('click',function(ev){
+    var b=ev.target.closest('.copy');
+    if(b){try{navigator.clipboard.writeText(b.getAttribute('data-p'));b.textContent='已複製';}catch(e){}return;}
+    var d=ev.target.closest('.dtoggle');
+    if(d){toggleDir(Number(d.getAttribute('data-g')));return;}
+    var dh=ev.target.closest('.dirhead');
+    if(dh){toggleDir(Number(dh.getAttribute('data-g')));return;}
+    var tr=ev.target.closest('.rowhead');if(tr)openRow(Number(tr.getAttribute('data-i')));
+  });
+  window.addEventListener('scroll',function(){
+    if(shown<units.length&&window.innerHeight+window.scrollY>=document.body.offsetHeight-400)append();
+  });
+  apply();
+  document.getElementById('note').innerHTML=
+    '索引來源：<code>data/_files.js</code>，由 <code>data/*.js</code>（45 藏分冊）逐條卷目反查生成；'+
+    '卷目明細按需載入對應藏的分片，不一次載入全部。<code>window.FILEIDX</code> 為 相對路徑 → [卷目數, 藏代碼]，'+
+    '<code>window.FILEUNUSED</code> 為實地有但沒有卷目指向的檔案，<code>window.FILEMETA</code> 為總體數字。'+
+    '<br>本頁只比對檔案相對路徑（<code>文件夾/檔名.pdf</code>），不搜索卷名；卷名請用 <a href="index.html">總目錄</a> 或分冊頁。'+
+    '「打開」用上方 PDF 根目錄拼接；在線版默認留空，首次使用請填入自己的網盤前綴（會帶入主表格已填過的「PDF 目錄」），與分冊頁共用同一設定，未填時不生成鏈接。'+
+    '<br>未用 '+(M.unused||0)+' 個多為索引／附錄／編號檔；其中 <code>龙藏-宁波阿育王寺/2822.pdf</code> 落在編號範圍內卻沒有卷目指向，值得人工核對。'+
+    '<br>實地清單取自 <code>__cache/local/pdf2.txt</code>；所有藏名、經名、卷名、檔名照錄原文，未作繁簡轉換。'+
+    '<br>用法：文件夾按總目錄 45 藏次序排列，組別行標「藏序 N」；默認按文件夾折疊，點文件夾行或行內「展開」按鈕，只展開該文件夾的條目；上方工具欄「展開全部／折疊全部」一次切換所有文件夾。'+
+    '搜索時自動展開命中的文件夾；條目行點開可看引用它的卷目明細。';
+})();
+</script>
+</body>
+</html>

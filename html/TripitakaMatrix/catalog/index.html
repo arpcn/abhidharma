@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藏經總目錄</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>藏經總目錄</h1>
+  <div class="sub"><a href="../index.html">← 返回矩陣表格</a>　<a href="file.html">由文件查卷目 →</a>　按藏別分冊，以經文編號（目錄原序）為綱，下列卷目、對應文件與頁碼</div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="bar">
+  <input type="search" id="q" placeholder="搜索藏名、代碼或文件夾">
+  <button id="clear" type="button">清空</button>
+  <span class="muted" id="count"></span>
+</div>
+<table id="tbl">
+  <thead><tr>
+    <th class="num">#</th><th>代碼</th><th>藏名</th><th>簡稱</th><th>年代</th><th>文件夾</th>
+    <th class="num">經號數</th><th class="num">有卷目</th><th class="num">暫無卷目</th><th class="num">卷目數</th><th>狀態</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+<div class="note" id="note"></div>
+</div>
+<script src="data/_meta.js"></script>
+<script>
+(function(){
+  'use strict';
+  var M=window.CATMETA||{};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var S=M.summary||[];
+  var stats=[['藏別',M.z],['目錄經',M.uid],['經 × 藏 格子',M.cells],['卷目',M.juans],
+             ['暫無卷目',M.empty],['唯一 PDF 文件',M.files],['文件夾',M.dirs]];
+  document.getElementById('stats').innerHTML=stats.map(function(p){
+    return '<div><b>'+Number(p[1]).toLocaleString('en-US')+'</b>'+esc(p[0])+'</div>';
+  }).join('');
+  function render(q){
+    q=(q||'').trim().toLowerCase();
+    var list=S.filter(function(s){
+      return !q||[s.c,s.t,s.s,(s.dirs||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0;
+    });
+    document.getElementById('count').textContent='顯示 '+list.length+' / '+S.length+' 藏';
+    document.querySelector('#tbl tbody').innerHTML=list.map(function(s,i){
+      var dirs=(s.dirs||[]).join('、')||'—';
+      var st=s.juans===0?'<span class="tag warn">暫無卷目</span>':
+        (s.empty?'<span class="tag">含暫無卷目 '+s.empty+'</span>':'<span class="tag ok">卷目齊全</span>');
+      return '<tr><td class="num">'+(i+1)+'</td><td>'+esc(s.c)+'</td>'+
+        '<td><a href="zang.html?c='+encodeURIComponent(s.c)+'">'+esc(s.t)+'</a></td>'+
+        '<td>'+esc(s.s)+'</td><td class="muted">'+esc((s.y||[]).join('–'))+'</td>'+
+        '<td class="muted">'+esc(dirs)+'</td>'+
+        '<td class="num">'+s.rows+'</td><td class="num">'+s.withJuan+'</td>'+
+        '<td class="num">'+(s.empty||'—')+'</td><td class="num">'+(s.juans||'—')+'</td><td>'+st+'</td></tr>';
+    }).join('');
+  }
+  document.getElementById('q').addEventListener('input',function(e){render(e.target.value);});
+  document.getElementById('clear').onclick=function(){document.getElementById('q').value='';render('');};
+  render('');
+  document.getElementById('note').innerHTML=
+    '資料來源：<code>data/index.js</code>（<code>window.IDX</code>：藏別、經名、uid、經號、排序號）與 '+
+    '<code>data/info.js</code>（<code>window.INFOMAP</code>：卷目四欄 卷名／vol／頁碼／pdfDir）。'+
+    '<br>分冊按 45 藏；每冊列出該藏全部經號格子，有卷目者點開可見卷目對應的 <code>文件夾/檔名.pdf#page=N</code>，'+
+    '暫無卷目者照列並標註。經號順序採目錄原序（<code>orderId</code>），與 index 表格排序一致；無排序號者排末尾。'+
+    '<br>36 藏有卷目、對應 33 個文件夾（房山三藏共用一夾、大正二藏共用一夾）；'+
+    '另有 1 條卷目的所屬經在表格沒有經號格子（《雪堂行拾遺錄》JX），已併入該冊並標註。'+
+    '<br>另可由 <a href="file.html">由文件查卷目</a> 反向查詢：給一個 PDF 相對路徑，列出引用它的全部卷目；'+
+    '實地有而無卷目指向的 22 個檔案也在該頁單列。卷目清單另有 <code>txt/</code>（13 欄完整版）與 <code>txt2/</code>（嚴格縮進精簡版），兩者可互相還原。'+
+    '<br>核對方法：<code>data/*.js</code> 的卷目四欄取出 <code>pdfDir/vol.pdf</code> 去重得 36,579 個唯一檔案，'+
+    '與實地快照 <code>__cache/local/pdf2.txt</code> 比對，結果未用 22、缺失 0；全部藏名、經名、卷名、檔名均照錄原文，未作繁簡轉換。';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藏經總目錄 · 分冊</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* 統計行裡「有卷目／暫無卷目」兩個開關：外觀與其他統計塊一致，靠 on/off 表示當前是否顯示 */
+.stats button.stat{font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;
+  background:var(--panel);color:var(--muted);cursor:pointer;line-height:inherit}
+.stats button.stat b{color:var(--ink);font-size:15px;margin-right:4px}
+.stats button.stat:hover{border-color:var(--accent);background:var(--soft)}
+.stats button.stat.on{border-color:var(--accent);background:var(--soft);color:var(--accent);font-weight:600}
+.stats button.stat.on b{color:var(--accent)}
+.stats button.stat.off{opacity:.55;border-style:dashed;background:#f5f4f0}
+.stats button.stat.off b{color:var(--muted)}
+.stats button.stat.off span{text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="title">加載中…</h1>
+  <div class="sub"><a href="index.html">← 返回總目錄</a>　<a href="file.html">由文件查卷目</a>　<a href="../index.html">返回矩陣表格</a>　<span id="sub"></span></div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="toolbar bar">
+  <input type="search" id="q" placeholder="搜索經號、經名、卷名或檔名">
+  <button id="clear" type="button">清空</button>
+  <label>順序</label>
+  <select id="order"><option value="ord">目錄原序（排序號）</option><option value="no">經號</option></select>
+  <label>PDF 根目錄</label>
+  <input type="text" id="root" style="min-width:330px" title="可改成本機路徑或服務根目錄" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/">
+  <span class="muted" id="count"></span>
+</div>
+<table id="tbl">
+  <thead><tr>
+    <th class="num">#</th><th>經號</th><th>經名</th><th class="num">排序號</th>
+    <th class="num">卷目數</th><th>狀態</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+<div class="more" id="more"></div>
+<div class="note">
+  卷目四欄照錄 <code>data/info.js</code>：卷名／vol／頁碼／pdfDir；文件路徑為 <code>pdfDir/vol.pdf</code>，頁碼為 <code>#page=N</code>。
+  點擊「打開」會用上方 PDF 根目錄拼接；在線版默認留空，首次使用請填入自己的網盤前綴（會帶入主表格已填過的「PDF 目錄」），未填時不生成鏈接。
+  「暫無卷目」表示 index 表格有經號格、但暫無卷目資料；「表格無經號格」表示有卷目但表格沒有對應格子。
+</div>
+</div>
+<script src="data/_meta.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DEFROOT='';   // 在線版不固定任何人的路徑：誰用誰填，存在各自瀏覽器裡
+  var qs=new URLSearchParams(location.search), code=qs.get('c')||'';
+  var meta=window.CATMETA||{summary:[]}, S=meta.summary.filter(function(s){return s.c===code;})[0];
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var tbody=document.querySelector('#tbl tbody'), more=document.getElementById('more');
+  var rootInput=document.getElementById('root');
+  try{rootInput.value=localStorage.getItem('tm_catalog_root')||localStorage.getItem('tripitaka_site_pdfroot')||DEFROOT;}catch(e){rootInput.value=DEFROOT;}
+  function root(){var r=rootInput.value.trim()||DEFROOT;if(r&&!/[\/\\]$/.test(r))r+='/';return r;}
+  function tail(q){return String(q[3]).replace(/^\/+|\/+$/g,'')+'/'+String(q[1]).replace(/^\/+/,'')+'.pdf';}
+  function openA(url){var r=root();return r?'<a class="jlink" href="'+esc(r+url)+'" target="_blank" rel="noopener">打開</a>':'<span class="muted" title="請先在上方填入自己的 PDF 根目錄">未設根目錄</span>';}
+
+  if(!S){document.getElementById('title').textContent='找不到藏別：'+code;return;}
+  document.getElementById('title').textContent=S.t+'（'+S.c+'）';
+  document.getElementById('sub').textContent='簡稱 '+(S.s||'—')+' · 年代 '+((S.y||[]).join('–'))+' · 文件夾 '+((S.dirs||[]).join('、')||'—');
+  document.title=S.t+' · 藏經總目錄';
+
+  var DATA=null, view=[], shown=0, BATCH=120, timer=null;
+  var showHas=true, showEmpty=true;   // 兩個獨立開關：有卷目／暫無卷目是否顯示
+  var s=document.createElement('script');
+  s.src='data/'+encodeURIComponent(code)+'.js';
+  s.onerror=function(){document.getElementById('title').textContent='加載失敗：data/'+code+'.js';};
+  s.onload=init;
+  document.head.appendChild(s);
+
+  function uniqFiles(rows){
+    var set=new Set();
+    rows.forEach(function(r){(r.v||[]).forEach(function(q){set.add(tail(q));});});
+    return set.size;
+  }
+  function ordVal(o){return (o===null||o===undefined||o==='')?Infinity:Number(o);}
+  function sortRows(){
+    var mode=document.getElementById('order').value;
+    view.sort(mode==='no'
+      ? function(x,y){return String(x.no).localeCompare(String(y.no),'zh-Hans-CN')||ordVal(x.ord)-ordVal(y.ord);}
+      : function(x,y){return ordVal(x.ord)-ordVal(y.ord)||String(x.no).localeCompare(String(y.no),'zh-Hans-CN');});
+  }
+  function match(r,q){
+    if(!q)return {ok:true,v:null};
+    var base=[r.no,r.name,r.jt,r.uid].join(' ').toLowerCase();
+    if(base.indexOf(q)>=0)return {ok:true,v:null};
+    var hits=(r.v||[]).filter(function(x){return [x[0],x[1],x[3]].join(' ').toLowerCase().indexOf(q)>=0;});
+    return hits.length?{ok:true,v:hits}:{ok:false,v:null};
+  }
+  function rowHtml(r,i){
+    var st=r.n===0?'<span class="tag warn">暫無卷目</span>':
+      (r.orphan?'<span class="tag warn">表格無經號格</span>':'<span class="tag ok">'+r.n+' 卷</span>');
+    var tip=r.jt&&r.jt!==r.name?(' title="'+esc(r.jt)+'"'):'';
+    var h='<tr class="rowhead" data-i="'+i+'"><td class="num">'+(i+1)+'</td><td>'+esc(r.no||'—')+'</td>'+
+      '<td'+tip+'>'+esc(r.name)+(r.orphan?' <span class="muted">（'+esc(r.uid)+'）</span>':'')+'</td>'+
+      '<td class="num">'+(r.ord===null||r.ord===undefined||r.ord===''?'—':esc(r.ord))+'</td>'+
+      '<td class="num">'+(r.n||'—')+'</td><td>'+st+'</td></tr>';
+    h+='<tr class="expand" id="e'+i+'"><td colspan="6"></td></tr>';
+    return h;
+  }
+  function juanHtml(r,q){
+    var v=r.v||[];
+    if(!v.length)return '<div class="muted">暫無卷目</div>';
+    var h='<table class="jtable"><thead><tr><th class="num">#</th><th>卷名</th><th>文件</th><th class="num">頁碼</th><th>操作</th></tr></thead><tbody>';
+    v.forEach(function(x,i){
+      var hit=q&&[x[0],x[1],x[3]].join(' ').toLowerCase().indexOf(q)>=0?' class="hit"':'';
+      h+='<tr'+hit+'><td class="num">'+(i+1)+'</td><td>'+esc(x[0])+'</td>'+
+        '<td class="fn">'+esc(tail(x))+'</td><td class="num">'+esc(x[2])+'</td>'+
+        '<td>'+openA(tail(x)+'#page='+x[2])+'　'+
+        '<button type="button" class="copy" data-p="'+esc(tail(x)+'#page='+x[2])+'">複製路徑</button></td></tr>';
+    });
+    return h+'</tbody></table>';
+  }
+  function append(){
+    if(shown>=view.length){more.textContent='';return;}
+    var h='',end=Math.min(shown+BATCH,view.length);
+    for(var i=shown;i<end;i++)h+=rowHtml(view[i],i);
+    tbody.insertAdjacentHTML('beforeend',h);
+    shown=end;
+    more.textContent=shown<view.length?('已顯示 '+shown+' / '+view.length+' 行，向下滾動繼續加載'):('共 '+view.length+' 行');
+    // 搜索命中卷目的行自動展開
+    var q=document.getElementById('q').value.trim().toLowerCase();
+    if(q)for(var j=0;j<shown;j++){
+      var m=match(view[j],q);
+      if(m.ok&&m.v)openRow(j,m.v,q);
+    }
+  }
+  function openRow(i,hits,q){
+    var e=document.getElementById('e'+i);if(!e||e.classList.contains('on'))return;
+    var r=view[i];if(!r.v||!r.v.length)return;
+    e.classList.add('on');
+    var td=e.querySelector('td');
+    var head='<div class="muted" style="padding:6px 0">'+esc(r.name)+' · '+r.v.length+' 卷'+
+      (hits&&hits.length?' · 搜索命中 '+hits.length+' 卷':'')+'</div>';
+    td.innerHTML=head+juanHtml(r,q);
+  }
+  function redraw(){
+    tbody.innerHTML='';shown=0;append();
+    var hidEmpty=showEmpty?0:DATA.rows.filter(function(r){return r.n===0;}).length;
+    var hidHas=showHas?0:DATA.rows.filter(function(r){return r.n!==0;}).length;
+    var parts=[];
+    if(hidEmpty)parts.push(hidEmpty.toLocaleString('en-US')+' 個暫無卷目');
+    if(hidHas)parts.push(hidHas.toLocaleString('en-US')+' 個有卷目');
+    document.getElementById('count').textContent='顯示 '+view.length+' / '+DATA.rows.length+' 行'+
+      (parts.length?'（已隱藏 '+parts.join('、')+'）':'');
+  }
+  function apply(){
+    var q=document.getElementById('q').value.trim().toLowerCase();
+    view=DATA.rows.filter(function(r){
+      var has=r.n!==0;
+      return ((has&&showHas)||(!has&&showEmpty))&&match(r,q).ok;
+    });
+    sortRows();redraw();
+  }
+  function syncSwitches(){
+    var bh=document.getElementById('tHas'), be=document.getElementById('tEmpty');
+    bh.classList.toggle('on',showHas);   bh.classList.toggle('off',!showHas);
+    be.classList.toggle('on',showEmpty); be.classList.toggle('off',!showEmpty);
+    bh.title=showHas?'「有卷目」當前顯示，點擊隱藏':'「有卷目」當前隱藏，點擊顯示';
+    be.title=showEmpty?'「暫無卷目」當前顯示，點擊隱藏':'「暫無卷目」當前隱藏，點擊顯示';
+  }
+  function init(){
+    DATA=(window.ZDATA||{})[code];
+    if(!DATA){document.getElementById('title').textContent='資料為空：'+code;return;}
+    var num=function(n){return Number(n).toLocaleString('en-US');};
+    document.getElementById('stats').innerHTML=
+      '<div><b>'+num(DATA.rows.length)+'</b>經號數</div>'+
+      '<button type="button" class="stat on" id="tHas"><b>'+num(S.withJuan)+'</b><span>有卷目</span></button>'+
+      '<button type="button" class="stat on" id="tEmpty"><b>'+num(S.empty)+'</b><span>暫無卷目</span></button>'+
+      '<div><b>'+num(S.juans)+'</b>卷目數</div>'+
+      '<div><b>'+num(uniqFiles(DATA.rows))+'</b>唯一文件</div>';
+    syncSwitches();
+    view=DATA.rows.slice();sortRows();redraw();
+    document.getElementById('q').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(apply,180);});
+    document.getElementById('clear').onclick=function(){document.getElementById('q').value='';apply();};
+    document.getElementById('tHas').onclick=function(){showHas=!showHas;syncSwitches();apply();};
+    document.getElementById('tEmpty').onclick=function(){showEmpty=!showEmpty;syncSwitches();apply();};
+    document.getElementById('order').onchange=function(){sortRows();redraw();};
+    rootInput.addEventListener('change',function(){try{localStorage.setItem('tm_catalog_root',rootInput.value);}catch(e){}redraw();});
+    tbody.addEventListener('click',function(ev){
+      var b=ev.target.closest('.copy');
+      if(b){try{navigator.clipboard.writeText(b.getAttribute('data-p'));b.textContent='已複製';}catch(e){}return;}
+      var tr=ev.target.closest('.rowhead');if(!tr)return;
+      var i=Number(tr.getAttribute('data-i')),e=document.getElementById('e'+i);
+      if(!e)return;
+      if(e.classList.contains('on')){e.classList.remove('on');return;}
+      openRow(i,null,document.getElementById('q').value.trim().toLowerCase());
+    });
+    window.addEventListener('scroll',function(){
+      if(shown<view.length&&window.innerHeight+window.scrollY>=document.body.offsetHeight-400)append();
+    });
+  }
+})();
+</script>
+</body>
+</html>
