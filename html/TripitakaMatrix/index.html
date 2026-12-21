@@ -124,7 +124,7 @@ tbody tr:hover th{background:#ded7c8;}
     <button class="btn" id="pdfcaret" style="padding:2px 9px;font-size:15px;line-height:1;color:var(--accent);font-weight:600;" title="點一下展開／收起 PDF 目錄">▼</button>
     <span class="pdfcontrols" id="pdfcontrols">
     <span class="pdfinput">
-    <input id="pdfroot" type="text" spellcheck="false" title="可輸入網盤服務根目錄" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
+    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
     <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清空</button>
     <button class="btn" id="pdfapply">套用</button>
@@ -198,7 +198,7 @@ function shortRoot(r){
   return out.length>26?'…'+out.slice(-24):out;
 }
 function showPdfStat(msg){
-  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設置，存於本機）':'（尚未設置：請在上方填 PDF 目錄）');
+  document.getElementById('pdfstat').textContent=msg||(PDFROOT?'（已設置，存於本機）':'（尚未設置：請在上方填網盤 PDF 根目錄）');
 }
 function needSetup(){return !PDFROOT;}
 function renderHist(){
