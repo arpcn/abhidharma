@@ -94,8 +94,14 @@ tbody tr:hover th{background:#ded7c8;}
   .dlg ul{columns:1;}
   .dlg li{padding:7px 0;}
   .dlg h2{font-size:15px;padding:12px 14px;}
+  .dlg{max-height:80vh;}
+  /* 16px 防止 iOS Safari 聚焦時自動放大；加大行高好按 */
+  #q,.pdfinput input,#pdfpick{font-size:16px;}
+  .btn{min-height:36px;}
   thead th{height:58px;}
   tbody th,tbody th .tname,thead th.corner{width:158px;min-width:158px;max-width:158px;font-size:12px;}
+  tbody tr,tbody th,td.code{height:36px;}
+  tbody th .tname,td.code a{line-height:36px;}
 }
 </style>
 </head>
