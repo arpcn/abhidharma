@@ -38,3 +38,30 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .hit{background:#fff3c4}
 .toolbar{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3;border-bottom:1px solid var(--line)}
 .more{padding:10px;text-align:center;color:var(--muted);font-size:12px}
+/* 手機窄屏：表格改橫向滑動、控件放大好按、工具列不再吸頂 */
+@media(max-width:640px){
+  .wrap{padding:12px calc(10px + env(safe-area-inset-right)) 44px calc(10px + env(safe-area-inset-left))}
+  header h1{font-size:19px}
+  header .sub{line-height:1.8}
+  .stats{gap:6px}
+  .stats div{padding:5px 9px;font-size:11px}
+  .stats b{font-size:13px}
+  .bar{gap:6px}
+  /* 16px 防止 iOS Safari 聚焦時自動放大；!important 覆蓋頁面內聯的 min-width:330px */
+  .bar input[type=text],.bar input[type=search]{font-size:16px;min-width:0!important;flex:1 1 100%;width:100%}
+  .bar select{font-size:16px;max-width:100%}
+  button{min-height:38px;padding:8px 12px}
+  .toolbar{position:static;padding:6px 0}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .tablewrap>table{min-width:700px}
+  thead th{position:static}
+  table{font-size:12px}
+  th,td{padding:4px 6px}
+  .note{font-size:11.5px}
+  .jtable{font-size:11px}
+  .jtable td,.jtable th{padding:3px 5px}
+  .expand>td{padding:0 6px 8px 10px}
+  .dmeta{display:block;margin-left:0}
+  .dtoggle{margin-right:6px;padding:6px 9px}
+  .more{font-size:11.5px}
+}
