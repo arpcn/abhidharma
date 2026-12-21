@@ -277,6 +277,11 @@ button.on:hover{background:#164a63;border-color:#164a63;color:#fff}
   'use strict';
   var DELAY=500,HIDE_AFTER=1600,GUARD=700,TOL=10;
   var timer=null,hideT=null,guardT=null,sx=0,sy=0,fired=false,cur=null,bubble=null;
+  // 帶 title 的元素：關掉長按的複製／全選系統選單，只留自己的氣泡
+  var st=document.createElement('style');
+  st.textContent='[title]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+  document.head.appendChild(st);
+  document.addEventListener('contextmenu',function(e){if(pick(e))e.preventDefault();},false);
   function ensure(){
     if(bubble)return bubble;
     bubble=document.createElement('div');
