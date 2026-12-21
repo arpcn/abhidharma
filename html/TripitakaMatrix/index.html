@@ -116,7 +116,7 @@ tbody tr:hover th{background:#ded7c8;}
     <span id="load"></span>
     <span class="legend"><i class="ok"></i>有卷目　<i class="no"></i>無卷目</span>
     <label class="tog"><input type="checkbox" id="showYear"> 藏經年代</label>
-    <label class="tog"><input type="checkbox" id="fullMode"> 完整表格（慢）</label>
+    <label class="tog" title="默認只渲染看得見的行，滾動快。勾選後一次渲染全部 5654 行，方便全選複製，但首次載入會慢。"><input type="checkbox" id="fullMode"> 完整表格（慢）</label>
   </div>
   <div class="bar pdfbar" id="pdfbar">
     <span class="tog pdftoggle" id="pdftoggle" title="點展開／收起；填網盤目錄前綴。">PDF 目錄</span>
@@ -124,7 +124,7 @@ tbody tr:hover th{background:#ded7c8;}
     <button class="btn" id="pdfcaret" style="padding:2px 9px;font-size:15px;line-height:1;color:var(--accent);font-weight:600;" title="點一下展開／收起 PDF 目錄">▼</button>
     <span class="pdfcontrols" id="pdfcontrols">
     <span class="pdfinput">
-    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
+    <input id="pdfroot" type="text" spellcheck="false" title="可輸入網盤服務根目錄" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
     <datalist id="pdfhist"></datalist>
     <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清空</button>
     <button class="btn" id="pdfapply">套用</button>
