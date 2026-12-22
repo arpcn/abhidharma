@@ -51,7 +51,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
   .stats b{font-size:13px}
   .bar{gap:6px}
   /* 16px 防止 iOS Safari 聚焦時自動放大；!important 覆蓋頁面內聯的 min-width:330px */
-  .bar input[type=text],.bar input[type=search]{font-size:16px;min-width:0!important;flex:1 1 100%;width:100%}
+  .bar input[type=text],.bar input[type=search]{font-size:13px;min-width:0!important;flex:1 1 100%;width:100%}
   .bar select{font-size:16px;max-width:100%}
   button{min-height:38px;padding:8px 12px}
   .toolbar{position:static;padding:6px 0}
@@ -94,9 +94,9 @@ header .bar .muted{font-size:12px}
 @media(max-width:640px){
   header{padding:12px 12px 10px}
   header .toolbar{padding:6px 0}
-  header .toolbar input[type=text],header .toolbar input[type=search]{font-size:16px}
+  header .toolbar input[type=text],header .toolbar input[type=search]{font-size:13px}
   .pdfinput{width:100%}
-  .bar .pdfinput input[type=text]{font-size:16px;min-width:0!important;width:auto}
+  .bar .pdfinput input[type=text]{font-size:13px;min-width:0!important;width:auto}
   #pdfpick{max-width:100%}
   header .toolbar input[type=text]::placeholder,header .toolbar input[type=search]::placeholder,
   .bar .pdfinput input[type=text]::placeholder{font-size:13px}

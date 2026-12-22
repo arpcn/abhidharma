@@ -16,6 +16,12 @@
 .stats button.stat.off{opacity:.55;border-style:dashed;background:#f5f4f0}
 .stats button.stat.off b{color:var(--muted)}
 .stats button.stat.off span{text-decoration:line-through}
+@media(max-width:640px){
+  /* 手機端輸入框字號：與 common.css 同步，僅更新 HTML 而樣式表未同步時仍生效 */
+  .bar input[type=text],.bar input[type=search]{font-size:13px}
+  header .toolbar input[type=text],header .toolbar input[type=search]{font-size:13px}
+  .bar .pdfinput input[type=text]{font-size:13px}
+}
 </style>
 <script>
 /* 搜索語法：空格分隔多詞＝同時滿足（可跨欄位命中）；/表達式/旗標 為正則；其餘為不區分大小寫的子串 */

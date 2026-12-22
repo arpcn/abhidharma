@@ -29,6 +29,12 @@ button.on:hover{background:#164a63;border-color:#164a63;color:#fff}
 .stats div.statbtn.on b{color:#8a5a00}
 .stats div.statbtn.on:active{background:#d8a400;color:#fff}
 .stats div.statbtn.on:active b{color:#fff}
+@media(max-width:640px){
+  /* 手機端輸入框字號：與 common.css 同步，僅更新 HTML 而樣式表未同步時仍生效 */
+  .bar input[type=text],.bar input[type=search]{font-size:13px}
+  header .toolbar input[type=text],header .toolbar input[type=search]{font-size:13px}
+  .bar .pdfinput input[type=text]{font-size:13px}
+}
 </style>
 <script>
 /* 搜索語法：空格分隔多詞＝同時滿足（可跨欄位命中）；/表達式/旗標 為正則；其餘為不區分大小寫的子串 */
@@ -97,10 +103,10 @@ function TMQ(s){
   'use strict';
   var DEFROOT='';   // 在線版不固定任何人的路徑：誰用誰填，存在各自瀏覽器裡
   var M=window.FILEMETA||{}, IDX=window.FILEIDX||{}, UNUSED=window.FILEUNUSED||[];
-  var ZM=window.CATMETA||{}, zname={}, DIRRANK=Object.create(null), CODERANK=Object.create(null);
+  var ZM=window.CATMETA||{}, zname={}, DIRRANKS=Object.create(null), CODERANK=Object.create(null);
   (ZM.summary||[]).forEach(function(s,i){
     zname[s.c]=s.t;CODERANK[s.c]=i+1;
-    (s.dirs||[]).forEach(function(d){if(!(d in DIRRANK))DIRRANK[d]=i+1;});
+    (s.dirs||[]).forEach(function(d){(DIRRANKS[d]||(DIRRANKS[d]=[])).push(i+1);});
   });
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var tbody=document.querySelector('#tbl tbody'), more=document.getElementById('more');
@@ -140,7 +146,7 @@ function TMQ(s){
     return '<tr class="dirhead" data-g="'+gi+'"><td colspan="5">'+
       '<button type="button" class="dtoggle'+(on?' on':'')+'" data-g="'+gi+'">'+(on?'▾ 折疊':'▸ 展開')+'</button>'+
       '<span class="dpath">'+esc(g.dir)+'/</span>'+
-      '<span class="dmeta">藏序 '+(DIRRANK[g.dir]||'—')+' · '+g.items.length.toLocaleString('en-US')+
+      '<span class="dmeta">藏序 '+((DIRRANKS[g.dir]||[]).join('、')||'—')+' · '+g.items.length.toLocaleString('en-US')+
       ' 個文件 · '+g.juans.toLocaleString('en-US')+' 條卷目'+
       (g.codes.length?' · '+esc(g.codes.join(' ')):'')+'</span></td></tr>';
   }
@@ -207,7 +213,7 @@ function TMQ(s){
       (r.codes||'').split(',').forEach(function(c){if(c)g.codes[c]=1;});
     });
     order.sort(function(a,b){
-      return (DIRRANK[a]||999)-(DIRRANK[b]||999)||a.localeCompare(b,'zh-Hans-CN',{numeric:true});
+      return ((DIRRANKS[a]||[999])[0])-((DIRRANKS[b]||[999])[0])||a.localeCompare(b,'zh-Hans-CN',{numeric:true});
     });
     groups=order.map(function(d){
       var g=map[d];
