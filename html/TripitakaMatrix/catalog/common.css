@@ -6,8 +6,11 @@ a:hover{text-decoration:underline}
 .wrap{max-width:1240px;margin:0 auto;padding:18px 20px 60px}
 header h1{margin:0 0 4px;font-size:22px;font-weight:700}
 header .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+h1 .helplink{margin-left:14px;font-size:12px;font-weight:400}
+.helplink{font-size:12px;color:var(--link);text-decoration:none;border-bottom:1px dotted var(--link);padding:2px 1px}
+.helplink:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
-.bar input[type=text],.bar input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font:inherit;min-width:220px}
+.bar input[type=text],.bar input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font:inherit;min-width:325px}
 .bar label{font-size:12px;color:var(--muted)}
 button{font:inherit;padding:6px 11px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer}
 button:hover{background:var(--soft);border-color:var(--accent)}
@@ -64,4 +67,35 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
   .dmeta{display:block;margin-left:0}
   .dtoggle{margin-right:6px;padding:6px 9px}
   .more{font-size:11.5px}
+}
+
+/* header 排版：模仿 index.html 的卡片式標題區（配色沿用 catalog 變數） */
+header{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px 12px;margin-bottom:16px}
+header h1{margin:0 0 3px;font-size:18px;font-weight:600;color:var(--accent)}
+header .sub{margin-bottom:8px}
+header .bar{margin:8px 0 0}
+header .stats{margin:8px 0 0}
+header .toolbar{background:var(--panel);border-bottom:0;padding:0}
+/* header 行高：與 index.html 一致（13px/1.55；控件 12px） */
+header{font-size:13px;line-height:1.55}
+header .toolbar input[type=text],header .toolbar input[type=search]{font-size:13px}
+header .toolbar button{font-size:12px}
+header .bar .muted{font-size:12px}
+/* PDF 目錄行：與 site/index.html 一致，只用瀏覽器記錄，無本機文件、無混合模式 */
+.bar.pdfbar{margin:7px 0 0}
+.bar .tog{font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.pdfinput{display:flex;align-items:stretch;width:340px;max-width:100%;border:1px solid var(--line);border-radius:5px;background:var(--panel);overflow:hidden}
+.pdfinput:focus-within{border-color:var(--accent)}
+.bar .pdfinput input[type=text]{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:6px 9px;font-size:12px;outline:none}
+#pdfpick{flex:none;max-width:150px;border:1px solid var(--line);border-radius:5px;background:#f1efe9;color:var(--muted);font-size:12px;padding:6px 6px;cursor:pointer;outline:none}
+.btn{padding:6px 11px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:12px;cursor:pointer;user-select:none}
+.pdfinput .btn{flex:none;border:0;border-left:1px solid var(--line);border-radius:0;background:#f1efe9;padding:6px 11px}
+.btn:hover{background:var(--soft);border-color:var(--accent)}
+@media(max-width:640px){
+  header{padding:12px 12px 10px}
+  header .toolbar{padding:6px 0}
+  header .toolbar input[type=text],header .toolbar input[type=search]{font-size:16px}
+  .pdfinput{width:100%}
+  .bar .pdfinput input[type=text]{font-size:16px;min-width:0!important;width:auto}
+  #pdfpick{max-width:100%}
 }

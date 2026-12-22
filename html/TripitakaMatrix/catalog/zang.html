@@ -17,23 +17,56 @@
 .stats button.stat.off b{color:var(--muted)}
 .stats button.stat.off span{text-decoration:line-through}
 </style>
+<script>
+/* 搜索語法：空格分隔多詞＝同時滿足（可跨欄位命中）；/表達式/旗標 為正則；其餘為不區分大小寫的子串 */
+function TMQ(s){
+  var terms=[];
+  String(s==null?'':s).trim().split(/\s+/).forEach(function(t){
+    if(!t)return;
+    var m=t.match(/^\/(.*)\/([a-zA-Z]*)$/);
+    if(m){try{terms.push({re:new RegExp(m[1],m[2].replace(/[^gimsuy]/g,''))});return;}catch(e){}}
+    terms.push({lit:t.toLowerCase()});
+  });
+  return {
+    empty:!terms.length,
+    hit:function(){
+      var v=Array.prototype.join.call(arguments,' ');
+      return terms.every(function(t){
+        if(t.re){t.re.lastIndex=0;return t.re.test(v);}
+        return v.toLowerCase().indexOf(t.lit)>=0;
+      });
+    }
+  };
+}
+</script>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1 id="title">加載中…</h1>
   <div class="sub"><a href="index.html">← 返回總目錄</a>　<a href="file.html">由文件查卷目</a>　<a href="../index.html">返回矩陣表格</a>　<span id="sub"></span></div>
-</header>
+
 <div class="stats" id="stats"></div>
 <div class="toolbar bar">
-  <input type="search" id="q" placeholder="搜索經號、經名、卷名或檔名">
+  <input type="search" id="q" placeholder="搜索經號、經名、卷名或文件名（空格，/…/ 正則）">
   <button id="clear" type="button">清空</button>
   <label>順序</label>
   <select id="order"><option value="ord">目錄原序（排序號）</option><option value="no">經號</option></select>
-  <label title="輸入網盤PDF根目錄">PDF 根目錄</label>
-  <input type="text" id="root" style="min-width:330px" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/">
   <span class="muted" id="count"></span>
 </div>
+<div class="bar pdfbar">
+  <span class="tog" title="可輸入網盤前綴，或從下拉選歷史記錄。">PDF 目錄</span>
+  <select id="pdfpick" title="歷史記錄：選一個即生效，不用按套用"><option value="">歷史記錄…</option></select>
+  <span class="pdfinput">
+    <input id="pdfroot" type="text" spellcheck="false" placeholder="https://pan.baidu.com/disk/pdfview?path=/網盤路徑/matrix-files/pdf/" list="pdfhist" autocomplete="off">
+    <datalist id="pdfhist"></datalist>
+    <button class="btn" id="pdfreset" title="只清空輸入框文字，不影響當前目錄與歷史">清空</button>
+    <button class="btn" id="pdfapply">套用</button>
+  </span>
+  <button class="btn" id="pdfclear" title="只清歷史記錄，不影響當前設置">清記錄</button>
+  <span id="pdfstat" class="tog"></span>
+</div>
+</header>
 <div class="tablewrap">
 <table id="tbl">
   <thead><tr>
@@ -44,12 +77,8 @@
 </table>
 </div>
 <div class="more" id="more"></div>
-<div class="note">
-  卷目四欄照錄 <code>data/info.js</code>：卷名／vol／頁碼／pdfDir；文件路徑為 <code>pdfDir/vol.pdf</code>，頁碼為 <code>#page=N</code>。
-  點擊「打開」會用上方 PDF 根目錄拼接；在線版默認留空，首次使用請填入自己的網盤前綴（會帶入主表格已填過的「PDF 目錄」），未填時不生成鏈接。
-  「暫無卷目」表示 index 表格有經號格、但暫無卷目資料；「表格無經號格」表示有卷目但表格沒有對應格子。
 </div>
-</div>
+<script src="pdf_site.js"></script>
 <script src="data/_meta.js"></script>
 <script>
 (function(){
@@ -59,14 +88,12 @@
   var meta=window.CATMETA||{summary:[]}, S=meta.summary.filter(function(s){return s.c===code;})[0];
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var tbody=document.querySelector('#tbl tbody'), more=document.getElementById('more');
-  var rootInput=document.getElementById('root');
-  try{rootInput.value=localStorage.getItem('tm_catalog_root')||localStorage.getItem('tripitaka_site_pdfroot')||DEFROOT;}catch(e){rootInput.value=DEFROOT;}
-  function root(){var r=rootInput.value.trim()||DEFROOT;if(r&&!/[\/\\]$/.test(r))r+='/';return r;}
+  function root(){return TMSITEPDF.root();}
   function tail(q){return String(q[3]).replace(/^\/+|\/+$/g,'')+'/'+String(q[1]).replace(/^\/+/,'')+'.pdf';}
-  function openA(url){var r=root();return r?'<a class="jlink" href="'+esc(r+url)+'" target="_blank" rel="noopener">打開</a>':'<span class="muted" title="請先在上方填入自己的 PDF 根目錄">未設根目錄</span>';}
+  function openA(url){var r=root();return r?'<a class="jlink" href="'+esc(TMSITEPDF.href(url))+'" target="_blank" rel="noopener">打開</a>':'<span class="muted" title="請先在上方填入自己的 PDF 根目錄">未設根目錄</span>';}
 
   if(!S){document.getElementById('title').textContent='找不到藏別：'+code;return;}
-  document.getElementById('title').textContent=S.t+'（'+S.c+'）';
+  document.getElementById('title').innerHTML=esc(S.t)+'（'+esc(S.c)+'） <a class="helplink" href="../help.html#cat-zang">幫助</a>';
   document.getElementById('sub').textContent='簡稱 '+(S.s||'—')+' · 年代 '+((S.y||[]).join('–'))+' · 文件夾 '+((S.dirs||[]).join('、')||'—');
   document.title=S.t+' · 藏經總目錄';
 
@@ -90,12 +117,14 @@
       ? function(x,y){return String(x.no).localeCompare(String(y.no),'zh-Hans-CN')||ordVal(x.ord)-ordVal(y.ord);}
       : function(x,y){return ordVal(x.ord)-ordVal(y.ord)||String(x.no).localeCompare(String(y.no),'zh-Hans-CN');});
   }
-  function match(r,q){
-    if(!q)return {ok:true,v:null};
-    var base=[r.no,r.name,r.jt,r.uid].join(' ').toLowerCase();
-    if(base.indexOf(q)>=0)return {ok:true,v:null};
-    var hits=(r.v||[]).filter(function(x){return [x[0],x[1],x[3]].join(' ').toLowerCase().indexOf(q)>=0;});
-    return hits.length?{ok:true,v:hits}:{ok:false,v:null};
+  function baseOf(r){return [r.no,r.name,r.jt,r.uid,S.c,S.t,S.s,(S.dirs||[]).join(' ')].join(' ');}
+  function match(r,mq){
+    if(mq.empty)return {ok:true,v:null};
+    var base=baseOf(r);
+    var juan=(r.v||[]).map(function(x){return [x[0],x[1],x[3],tail(x)].join(' ');});
+    if(!mq.hit(base,juan.join(' ')))return {ok:false,v:null};
+    var hits=(r.v||[]).filter(function(x,i){return mq.hit(base,juan[i]);});
+    return {ok:true,v:hits.length?hits:null};
   }
   function rowHtml(r,i){
     var st=r.n===0?'<span class="tag warn">暫無卷目</span>':
@@ -108,12 +137,12 @@
     h+='<tr class="expand" id="e'+i+'"><td colspan="6"></td></tr>';
     return h;
   }
-  function juanHtml(r,q){
+  function juanHtml(r,mq){
     var v=r.v||[];
     if(!v.length)return '<div class="muted">暫無卷目</div>';
     var h='<table class="jtable"><thead><tr><th class="num">#</th><th>卷名</th><th>文件</th><th class="num">頁碼</th><th>操作</th></tr></thead><tbody>';
     v.forEach(function(x,i){
-      var hit=q&&[x[0],x[1],x[3]].join(' ').toLowerCase().indexOf(q)>=0?' class="hit"':'';
+      var hit=!mq.empty&&mq.hit(baseOf(r),[x[0],x[1],x[3],tail(x)].join(' '))?' class="hit"':'';
       h+='<tr'+hit+'><td class="num">'+(i+1)+'</td><td>'+esc(x[0])+'</td>'+
         '<td class="fn">'+esc(tail(x))+'</td><td class="num">'+esc(x[2])+'</td>'+
         '<td>'+openA(tail(x)+'#page='+x[2])+'　'+
@@ -129,20 +158,20 @@
     shown=end;
     more.textContent=shown<view.length?('已顯示 '+shown+' / '+view.length+' 行，向下滾動繼續加載'):('共 '+view.length+' 行');
     // 搜索命中卷目的行自動展開
-    var q=document.getElementById('q').value.trim().toLowerCase();
-    if(q)for(var j=0;j<shown;j++){
-      var m=match(view[j],q);
-      if(m.ok&&m.v)openRow(j,m.v,q);
+    var mq=TMQ(document.getElementById('q').value);
+    if(!mq.empty)for(var j=0;j<shown;j++){
+      var m=match(view[j],mq);
+      if(m.ok&&m.v)openRow(j,m.v,mq);
     }
   }
-  function openRow(i,hits,q){
+  function openRow(i,hits,mq){
     var e=document.getElementById('e'+i);if(!e||e.classList.contains('on'))return;
     var r=view[i];if(!r.v||!r.v.length)return;
     e.classList.add('on');
     var td=e.querySelector('td');
     var head='<div class="muted" style="padding:6px 0">'+esc(r.name)+' · '+r.v.length+' 卷'+
       (hits&&hits.length?' · 搜索命中 '+hits.length+' 卷':'')+'</div>';
-    td.innerHTML=head+juanHtml(r,q);
+    td.innerHTML=head+juanHtml(r,mq);
   }
   function redraw(){
     tbody.innerHTML='';shown=0;append();
@@ -155,10 +184,10 @@
       (parts.length?'（已隱藏 '+parts.join('、')+'）':'');
   }
   function apply(){
-    var q=document.getElementById('q').value.trim().toLowerCase();
+    var mq=TMQ(document.getElementById('q').value);
     view=DATA.rows.filter(function(r){
       var has=r.n!==0;
-      return ((has&&showHas)||(!has&&showEmpty))&&match(r,q).ok;
+      return ((has&&showHas)||(!has&&showEmpty))&&match(r,mq).ok;
     });
     sortRows();redraw();
   }
@@ -186,7 +215,7 @@
     document.getElementById('tHas').onclick=function(){showHas=!showHas;syncSwitches();apply();};
     document.getElementById('tEmpty').onclick=function(){showEmpty=!showEmpty;syncSwitches();apply();};
     document.getElementById('order').onchange=function(){sortRows();redraw();};
-    rootInput.addEventListener('change',function(){try{localStorage.setItem('tm_catalog_root',rootInput.value);}catch(e){}redraw();});
+    TMSITEPDF.init(function(){redraw();});
     tbody.addEventListener('click',function(ev){
       var b=ev.target.closest('.copy');
       if(b){try{navigator.clipboard.writeText(b.getAttribute('data-p'));b.textContent='已複製';}catch(e){}return;}
@@ -194,7 +223,7 @@
       var i=Number(tr.getAttribute('data-i')),e=document.getElementById('e'+i);
       if(!e)return;
       if(e.classList.contains('on')){e.classList.remove('on');return;}
-      openRow(i,null,document.getElementById('q').value.trim().toLowerCase());
+      openRow(i,null,TMQ(document.getElementById('q').value));
     });
     window.addEventListener('scroll',function(){
       if(shown<view.length&&window.innerHeight+window.scrollY>=document.body.offsetHeight-400)append();
