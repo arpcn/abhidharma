@@ -101,6 +101,5 @@ header .bar .muted{font-size:12px}
   header .toolbar input[type=text]::placeholder,header .toolbar input[type=search]::placeholder,
   .bar .pdfinput input[type=text]::placeholder{font-size:13px}
 }
-/* 「順序」與後面下拉框粘緊：抵消 .bar 的 gap */
-.bar label + #order{margin-left:-8px}
-@media(max-width:640px){.bar label + #order{margin-left:-4px}}
+/* 「順序」與下拉框成一體，手機換行時不拆開 */
+.tight{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
