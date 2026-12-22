@@ -102,7 +102,7 @@ header .bar .muted{font-size:12px}
   .bar .pdfinput input[type=text]::placeholder{font-size:13px}
 }
 /* 「順序」與下拉框成一體，手機換行時不拆開 */
-.tight{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.tight{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
 .tight label{flex:none}
 .tight select{color:var(--muted);font-size:12px}
 /* 統計框按鈕：默認異色標出，按下與生效各用不同顏色（尺寸不變） */

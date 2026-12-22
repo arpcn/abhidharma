@@ -16,6 +16,19 @@ button.on:hover{background:#164a63;border-color:#164a63;color:#fff}
 .dtoggle{padding:3px 9px;margin-right:10px;font-size:12px;font-weight:400}
 .dpath{font-family:Consolas,"Courier New",monospace;font-size:13px;word-break:break-all}
 .dmeta{color:var(--muted);font-size:12px;font-weight:400;margin-left:10px}
+/* 以下兩組與 common.css 同步：僅更新 HTML 而樣式表未同步時仍然生效 */
+.tight{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.tight label{flex:none}
+.tight select{color:var(--muted);font-size:12px}
+.stats div.statbtn{background:var(--soft);border-color:var(--accent);color:var(--accent);cursor:pointer;user-select:none}
+.stats div.statbtn b{color:var(--accent)}
+.stats div.statbtn:hover{border-color:var(--accent);background:#d7e7ef}
+.stats div.statbtn:active{background:var(--accent);border-color:var(--accent);color:#fff}
+.stats div.statbtn:active b{color:#fff}
+.stats div.statbtn.on{background:#fff3c4;border-color:#d8a400;color:#8a5a00}
+.stats div.statbtn.on b{color:#8a5a00}
+.stats div.statbtn.on:active{background:#d8a400;color:#fff}
+.stats div.statbtn.on:active b{color:#fff}
 </style>
 <script>
 /* 搜索語法：空格分隔多詞＝同時滿足（可跨欄位命中）；/表達式/旗標 為正則；其餘為不區分大小寫的子串 */
