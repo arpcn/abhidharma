@@ -39,6 +39,8 @@ th{background:var(--head);font-weight:600;}
   table{font-size:12px;}
   th,td{padding:7px 8px;font-size:13px;}
 }
+h3[id]{scroll-margin-top:16px}
+h3:target{background:#fff3c4;border-left:4px solid var(--accent);padding-left:10px;margin-left:-14px}
 </style>
 </head>
 <body>
@@ -49,13 +51,14 @@ th{background:var(--head);font-weight:600;}
   <a class="back" href="index.html">← 返回查詢頁</a>
 </header>
 
-<h2>一、本頁內容</h2>
+<h2>一、矩陣頁內容</h2>
 <p>矩陣頁面是一張「經 × 藏」的對照索引(3.6 MB)：<b>行是經、列是藏</b>。格子裡的數字是這部經在該藏中的<b>經號</b>，點擊展開這部經在該藏中的卷目列表，鏈接指向對應的pdf頁面。</p>
 <p>資料取自 TripitakaMatrix 的 <code>book-info</code> / <code>matrix</code> / <code>zang</code>，轉為精簡格式。<b>原文件與資料均未改動，原文照錄，未改繁簡。</b></p>
 
 <h2>二、查找經名</h2>
 <ol>
   <li>在頂部搜索框輸入經名，例如「俱舍」「般若」「阿含」。想不起全名時，只輸入兩三個字即可。</li>
+  <li>空格分隔多詞＝同時滿足（可跨經名、藏名、經號命中）；<code>/表達式/旗標</code> 用正則，例如「俱舍 卷一」、<code>/^大般若/</code>。</li>
   <li>找到經名那一行，往右看各藏欄位；格子裡的數字是經號。</li>
   <li>點擊經號，彈出<b>卷目列表</b>，每一卷後面有「鏈接」和頁碼，指向對應的pdf頁面。</li>
   <li>鼠標停在格子上（手機長按），可看到「排序號 · 該藏經名 · 卷數」。</li>
@@ -102,17 +105,41 @@ th{background:var(--head);font-weight:600;}
 <p>多半是「PDF 目錄」沒填或填得不對。確認前綴串到 <code>matrix-files/pdf/</code>，且結尾有斜線，再點「套用」。</p>
 <h3>手機上頁碼沒自動跳？</h3>
 <p>正常現象。網盤 App 不看 <code>#page</code>，請用第四節的頁碼提示手動輸入。同時注意第三節的說明，把<code>/pfile/docview?</code>換成<code>/disk/pdfview?</code>。</p>
-</p>
 <h3>找不到某部經？</h3>
 <p>只輸入兩三個字試試，例如「般若」「阿含」「俱舍」。太長的全名有時反而搜不到。</p>
 
 <h2>七、總目錄與由文件查卷目</h2>
-<p>首行的「總目錄」是另一套核對頁：<a href="catalog/index.html">45 藏一覽</a>，點藏名進分冊，可看該藏全部經號、卷名與 <code>文件夾/檔名.pdf#page=N</code>；<a href="catalog/file.html">由文件查卷目</a> 則反過來，給一個 PDF 相對路徑，列出引用它的全部卷目。</p>
-<p>總目錄頁的「PDF 根目錄」默認留空，首次打開會自動帶入本頁(矩陣頁面)已填過的「PDF 目錄」；若要另填，直接在總目錄頁改即可，改動只存該頁自己的記錄，不影響本頁。未填時「打開」不生成鏈接，但卷名、頁碼、文件名照常可查。</p>
+<p>首行的「總目錄」是另一套核對頁：<a href="catalog/index.html">45 藏一覽</a>，點藏名進分冊，可看該藏全部經號、卷名與 <code>文件夾/文件名.pdf#page=N</code>；<a href="catalog/file.html">由文件查卷目</a> 則反過來，給一個 PDF 相對路徑，列出引用它的全部卷目。</p>
+<p>總目錄頁的「PDF 目錄」與矩陣頁面共用同一份瀏覽器記錄：默認留空，首次打開會自動帶入矩陣頁面已填過的目錄；可選歷史、「清空」、「套用」、「清記錄」，任一頁改動後其餘頁面打開時一併生效。未填時「打開」不生成鏈接，但卷名、頁碼、文件名照常可查。</p>
+
+<h2>八、總目錄資料與核對說明</h2>
+<p>以下為〔藏經總目錄〕、〔分冊卷目〕、〔由文件查卷目〕三頁說明。</p>
+<h3 id="cat-index"><a href="catalog/index.html">總目錄首頁（45 藏）</a></h3>
+<div>note資料來源：<code>data/index.js</code>（<code>window.IDX</code>：藏別、經名、uid、經號、排序號）與 <code>data/info.js</code>（<code>window.INFOMAP</code>：卷目四欄 卷名／vol／頁碼／pdfDir）。<br>分冊按 45 藏；每冊列出該藏全部經號格子，有卷目者點開可見卷目對應的 <code>文件夾/文件名.pdf#page=N</code>，暫無卷目者照列並標註。經號順序採目錄原序（<code>orderId</code>），與 index 表格排序一致；無排序號者排末尾。<br>36 藏有卷目、對應 33 個文件夾（房山三藏共用一夾、大正二藏共用一夾）；另有 1 條卷目的所屬經在表格沒有經號格子（《雪堂行拾遺錄》JX），已併入該冊並標註。<br>另可由 <a href="catalog/file.html">由文件查卷目</a> 反向查詢：給一個 PDF 相對路徑，列出引用它的全部卷目；實地有而無卷目指向的 22 個檔案也在該頁單列。卷目清單另有 <code>txt/</code>（13 欄完整版）與 <code>txt2/</code>（嚴格縮進精簡版），兩者可互相還原。<br>核對方法：<code>data/*.js</code> 的卷目四欄取出 <code>pdfDir/vol.pdf</code> 去重得 36,579 個唯一檔案，與實地快照 <code>__cache/local/pdf2.txt</code> 比對，結果未用 22、缺失 0；全部藏名、經名、卷名、文件名均照錄原文，未作繁簡轉換。<br>搜索框：空格分隔多詞＝同時滿足（可跨欄位命中），<code>/表達式/旗標</code> 用正則，例如 <code>大正 阿含</code>、<code>/^大般若/</code>。</div>
+<h3 id="cat-zang">分冊卷目（例：<a href="catalog/zang.html?c=IDP">敦煌遺書</a>）</h3>
+<div>卷目四欄照錄 <code>data/info.js</code>：卷名／vol／頁碼／pdfDir；文件路徑為 <code>pdfDir/vol.pdf</code>，頁碼為 <code>#page=N</code>。
+  點擊「打開」會用上方 PDF 目錄拼接；在線版默認留空，首次使用請填入自己的網盤前綴（會帶入主表格已填過的「PDF 目錄」），未填時不生成鏈接。
+  「暫無卷目」表示 index 表格有經號格、但暫無卷目資料；「表格無經號格」表示有卷目但表格沒有對應格子。</div>
+<p>搜索框支持空格分隔多詞＝同時滿足（可跨欄位命中），<code>/表達式/旗標</code> 用正則；可搜經號、經名、卷名、文件名、文件名主體、<code>.pdf</code> 後綴、文件夾與藏名／藏代碼／簡稱。</p>
+<h3 id="cat-file"><a href="catalog/file.html">由文件查卷目</a></h3>
+<div>note索引來源：<code>data/_files.js</code>，由 <code>data/*.js</code>（45 藏分冊）逐條卷目反查生成；卷目明細按需載入對應藏的分片，不一次載入全部。<code>window.FILEIDX</code> 為 相對路徑 → [卷目數, 藏代碼]，<code>window.FILEUNUSED</code> 為實地有但沒有卷目指向的檔案，<code>window.FILEMETA</code> 為總體數字。<br>本頁只比對檔案相對路徑（<code>文件夾/文件名.pdf</code>），不搜索卷名；卷名請用 <a href="catalog/index.html">總目錄</a> 或分冊頁。「打開」用上方 PDF 目錄拼接；在線版默認留空，首次使用請填入自己的網盤前綴（會帶入主表格已填過的「PDF 目錄」），與分冊頁共用同一設定，未填時不生成鏈接。<br>未用 22 個多為索引／附錄／編號檔；其中 <code>龙藏-宁波阿育王寺/2822.pdf</code> 落在編號範圍內卻沒有卷目指向，值得人工核對。<br>實地清單取自 <code>__cache/local/pdf2.txt</code>；所有藏名、經名、卷名、文件名照錄原文，未作繁簡轉換。<br>用法：文件夾按總目錄 45 藏次序排列，組別行標「藏序 N」；默認按文件夾折疊，點文件夾行或行內「展開」按鈕，只展開該文件夾的條目；上方工具欄「展開全部／折疊全部」一次切換所有文件夾。搜索時自動展開命中的文件夾；條目行點開可看引用它的卷目明細。<br>搜索框：空格分隔多詞＝同時滿足（可跨欄位命中），<code>/表達式/旗標</code> 用正則；正則無效時退回字面匹配。</div>
 
 <div class="foot">
 頁面設置僅存於本機瀏覽器。
 </div>
 </div>
+<script>
+(function(){
+  function go(){
+    var h=decodeURIComponent(location.hash.slice(1));
+    if(!h)return;
+    var el=document.getElementById(h)||document.getElementsByName(h)[0];
+    if(el)el.scrollIntoView();
+  }
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  window.addEventListener('load',go);
+  window.addEventListener('hashchange',go);
+})();
+</script>
 </body>
 </html>

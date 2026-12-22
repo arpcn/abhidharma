@@ -104,13 +104,35 @@ tbody tr:hover th{background:#ded7c8;}
   tbody th .tname,td.code a{line-height:36px;}
 }
 </style>
+<script>
+/* 搜索語法：空格分隔多詞＝同時滿足（可跨欄位命中）；/表達式/旗標 為正則；其餘為不區分大小寫的子串 */
+function TMQ(s){
+  var terms=[];
+  String(s==null?'':s).trim().split(/\s+/).forEach(function(t){
+    if(!t)return;
+    var m=t.match(/^\/(.*)\/([a-zA-Z]*)$/);
+    if(m){try{terms.push({re:new RegExp(m[1],m[2].replace(/[^gimsuy]/g,''))});return;}catch(e){}}
+    terms.push({lit:t.toLowerCase()});
+  });
+  return {
+    empty:!terms.length,
+    hit:function(){
+      var v=Array.prototype.join.call(arguments,' ');
+      return terms.every(function(t){
+        if(t.re){t.re.lastIndex=0;return t.re.test(v);}
+        return v.toLowerCase().indexOf(t.lit)>=0;
+      });
+    }
+  };
+}
+</script>
 </head>
 <body>
 <header>
   <h1>藏經矩陣 · 在線 <a class="helplink" href="help.html" target="_blank">幫助</a> <a class="helplink" href="catalog/index.html">總目錄</a></h1>
   <div class="hint">點擊經號展開卷目。<b>首次使用</b>請先在下方<b>PDF 目錄</b>填入網盤目錄前綴。</div>
   <div class="bar">
-    <input id="q" type="search" placeholder="篩選經名…" autocomplete="off">
+    <input id="q" type="search" placeholder="搜索經名、藏名、經號（空格，/…/ 正則）" autocomplete="off">
     <button class="btn" id="sortreset" title="清除排序，恢復默認順序">重置排序</button>
     <span class="stat" id="stat">載入中…</span>
     <span id="load"></span>
@@ -344,10 +366,19 @@ function paintVirtual(){
   setStat(total);
 }
 function paint(){if(fullMode)renderAll();else paintVirtual();}
+// 搜索用文字：經名、uid、藏名／簡稱／代碼、該藏經號與排序號、該藏經名
+const SEARCH_CACHE=new WeakMap();
+function searchText(r){
+  let s=SEARCH_CACHE.get(r);
+  if(s!==undefined)return s;
+  const a=[r[0],r[1]], cells=r[2]||{}, ord=r[4]||{};
+  for(const z of Z){if(cells[z.c]){const o=ord[z.c]||[];a.push(z.c,z.t,z.s,cells[z.c],o[0],o[1]);}}
+  s=a.join(' ');SEARCH_CACHE.set(r,s);return s;
+}
 function render(filter){
-  filter=(filter||'').trim().toLowerCase();
+  const mq=TMQ(filter);
   // 先篩選（有篩選就只排這部分，沒有就全部），再排序
-  view=filter?ALL.filter(r=>r[0].toLowerCase().indexOf(filter)>=0):ALL.slice();
+  view=mq.empty?ALL.slice():ALL.filter(r=>mq.hit(searchText(r)));
   applySort();
   scrollEl.scrollTop=0;
   paint();
