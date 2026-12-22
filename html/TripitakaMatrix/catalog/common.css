@@ -102,4 +102,7 @@ header .bar .muted{font-size:12px}
   .bar .pdfinput input[type=text]::placeholder{font-size:13px}
 }
 /* 「順序」與下拉框成一體，手機換行時不拆開 */
-.tight{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.tight{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.tight label{flex:none}
+.tight select{color:var(--muted)}
+@media(max-width:640px){.tight select{font-size:14px}}
