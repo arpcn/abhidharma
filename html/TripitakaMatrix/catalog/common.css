@@ -98,4 +98,9 @@ header .bar .muted{font-size:12px}
   .pdfinput{width:100%}
   .bar .pdfinput input[type=text]{font-size:16px;min-width:0!important;width:auto}
   #pdfpick{max-width:100%}
+  header .toolbar input[type=text]::placeholder,header .toolbar input[type=search]::placeholder,
+  .bar .pdfinput input[type=text]::placeholder{font-size:13px}
 }
+/* 「順序」與後面下拉框粘緊：抵消 .bar 的 gap */
+.bar label + #order{margin-left:-8px}
+@media(max-width:640px){.bar label + #order{margin-left:-4px}}
