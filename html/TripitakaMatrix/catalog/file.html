@@ -50,8 +50,6 @@ function TMQ(s){
 <div class="toolbar bar">
   <input type="search" id="q" placeholder="搜索文件夾、文件名或相對路徑（空格，/…/ 正則）">
   <button id="clear" type="button">清空</button>
-  <button id="allBtn" type="button">展開全部</button>
-  <button id="onlyUnused" type="button">只看未用文件</button>
   <span class="tight"><label>順序</label><select id="order"><option value="rel">相對路徑</option><option value="n">卷目數（多→少）</option></select></span>
   <span class="muted" id="count"></span>
 </div>
@@ -99,8 +97,10 @@ function TMQ(s){
 
   var st=[['唯一 PDF 文件',M.files],['卷目',M.juans],['藏別',M.zang],['文件夾',M.dirs],
           ['實地 PDF',M.field],['未用',M.unused],['缺失',M.missing]];
-  document.getElementById('stats').innerHTML=st.map(function(p){
-    return '<div><b>'+Number(p[1]||0).toLocaleString('en-US')+'</b>'+esc(p[0])+'</div>';
+  var STATBTN={3:['statAll','點擊展開或折疊全部文件夾'],5:['statUnused','點擊只看未用文件／回到全部']};
+  document.getElementById('stats').innerHTML=st.map(function(p,i){
+    var b=STATBTN[i];
+    return '<div'+(b?' id="'+b[0]+'" class="statbtn" title="'+b[1]+'"':'')+'><b>'+Number(p[1]||0).toLocaleString('en-US')+'</b>'+esc(p[0])+'</div>';
   }).join('');
 
   var keys=Object.keys(IDX), view=[], groups=[], units=[], shown=0, renderedRows=0;
@@ -208,10 +208,9 @@ function TMQ(s){
   }
   function allOpen(){return groups.length>0&&groups.every(function(g){return !!openDirs[g.dir];});}
   function syncAll(){
-    var b=document.getElementById('allBtn'), a=allOpen();
-    b.textContent=a?'折疊全部':'展開全部';
+    var b=document.getElementById('statAll'), a=allOpen();
     b.classList.toggle('on',a);
-    b.title=a?'收起全部文件夾':'展開全部文件夾';
+    b.title=a?'點擊折疊全部文件夾':'點擊展開全部文件夾';
   }
   function moreInfo(){
     var opened=groups.filter(function(g){return !!openDirs[g.dir];}).length;
@@ -262,17 +261,16 @@ function TMQ(s){
     apply();
   };
   document.getElementById('order').onchange=function(){apply();};
-  document.getElementById('allBtn').onclick=function(){
+  document.getElementById('statAll').onclick=function(){
     var a=allOpen();
     groups.forEach(function(g){if(a)delete openDirs[g.dir];else openDirs[g.dir]=true;});
     buildUnits();syncAll();redraw();
   };
-  var ou=document.getElementById('onlyUnused');
+  var ou=document.getElementById('statUnused');
   ou.onclick=function(){
     onlyUnused=!onlyUnused;
-    ou.textContent=onlyUnused?'顯示全部文件':'只看未用文件';
     ou.classList.toggle('on',onlyUnused);
-    ou.title=onlyUnused?'當前只列未用文件，點擊回到全部':'只列實地有、但沒有卷目指向的文件';
+    ou.title=onlyUnused?'當前只列未用文件，點擊回到全部':'只列實地有、但沒有卷目指向的文件（點擊切換）';
     apply();
   };
   TMSITEPDF.init(function(){redraw();});
