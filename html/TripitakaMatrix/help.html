@@ -107,6 +107,8 @@ h3:target{background:#fff3c4;border-left:4px solid var(--accent);padding-left:10
 <p>正常現象。網盤 App 不看 <code>#page</code>，請用第四節的頁碼提示手動輸入。同時注意第三節的說明，把<code>/pfile/docview?</code>換成<code>/disk/pdfview?</code>。</p>
 <h3>找不到某部經？</h3>
 <p>只輸入兩三個字試試，例如「般若」「阿含」「俱舍」。太長的全名有時反而搜不到。</p>
+<h3>裝了油猴但頁碼不跳？</h3>
+<p>先到 <code>edge://extensions/</code>（Chrome 為 <code>chrome://extensions</code>）→ Tampermonkey「詳細信息」，確認<b>「允许用户脚本」已打開</b>，再把「網站訪問」設為「在所有網站上」、打開「允許訪問文件網址」，改完刷新；開關灰色且寫「由你的組織管理」時需管理員放行。另外，從網盤文件列表直接點開的鏈接沒有 <code>#page=N</code>，腳本會直接停止；要從本平臺鏈接點開，或手動在地址末尾補 <code>#page=N</code>。</p>
 
 <h2>七、總目錄與由文件查卷目</h2>
 <p>首行的「總目錄」是另一套核對頁：<a href="catalog/index.html">45 藏一覽</a>，點藏名進分冊，可看該藏全部經號、卷名與 <code>文件夾/文件名.pdf#page=N</code>；<a href="catalog/file.html">由文件查卷目</a> 則反過來，給一個 PDF 相對路徑，列出引用它的全部卷目。</p>
